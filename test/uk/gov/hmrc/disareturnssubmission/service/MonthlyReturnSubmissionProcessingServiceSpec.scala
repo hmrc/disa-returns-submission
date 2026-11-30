@@ -118,7 +118,6 @@ class MonthlyReturnSubmissionProcessingServiceSpec extends SpecBase with LogCapt
       val result = service.process(item)
       result.failed.foreach(e => payloads.foreach(_.tryFailure(e)))
 
-      // Batch 1 sent, not yet accepted
       val firstPayload = Json.parse(await(payloads.head.future).utf8String)
       (firstPayload \ "obligations").as[JsArray] mustBe Json.arr(npsSubmissionJson.value.head)
 
@@ -129,7 +128,6 @@ class MonthlyReturnSubmissionProcessingServiceSpec extends SpecBase with LogCapt
       verify(repository, never()).markSubmissionNpsSubmitted(any(), any(), any(), any())
       result.isCompleted mustBe false
 
-      // Accept batch 1: batch 2 is sent, batch 1's file is deleted
       accepted.head.success(())
       val secondPayload = Json.parse(await(payloads(1).future).utf8String)
       (secondPayload \ "obligations").as[JsArray] mustBe Json.arr(npsSubmissionJson.value(1))
@@ -139,7 +137,6 @@ class MonthlyReturnSubmissionProcessingServiceSpec extends SpecBase with LogCapt
       verify(repository, never()).markSubmissionNpsSubmitted(any(), any(), any(), any())
       result.isCompleted mustBe false
 
-      // Accept batch 2: everything completes
       accepted(1).success(())
       await(result) mustBe (())
       verify(repository).markSubmissionNpsSubmitted(item.zReference, item.taxYear, item.month, item.reference)

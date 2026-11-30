@@ -59,12 +59,12 @@ class MonthlyReturnNdJsonToNpsSubmissionConverter @Inject() (clock: Clock) {
     writer.writeStartObject()
     writer.writeArrayFieldStart("obligations")
     val count = lines.foldLeft(0) { case (count, (line, index)) =>
-      val lineNumber                            = index + 1
-      val json                                  = parseSubmissionJson(line, lineNumber)
-      // This is the value we want to convert...
+      val lineNumber = index + 1
+      val json       = parseSubmissionJson(line, lineNumber)
+
       val ndJson: MonthlyReturnNdJsonSubmission = validateSubmission(json, lineNumber)
+      // Changing the NdJson retrieved from object store into an NPS-compatible schema
       val submission                            = MonthlyReturnNpsSubmission.fromNdJson(ndJson)
-      // ...And this array (side effect!!!) needs to then write the convertED value
       writer.writeRawValue(Json.stringify(Json.toJson(submission)))
       count + 1
     }

@@ -26,6 +26,7 @@ import play.api.http.Status.NO_CONTENT
 import play.api.libs.json.Json
 import play.api.libs.ws.*
 import uk.gov.hmrc.disareturnssubmission.config.AppConfig
+import uk.gov.hmrc.disareturnssubmission.models.errors.NpsErrorResponse
 import uk.gov.hmrc.http.HttpReads.Implicits.readRaw
 import uk.gov.hmrc.http.client.HttpClientV2
 import uk.gov.hmrc.http.*
@@ -83,8 +84,9 @@ class NpsConnector @Inject() (
           if (response.status == NO_CONTENT) {
             Future.unit
           } else {
+            val detail = NpsErrorResponse.fromBody(response.body).fold("")(error => s" - ${error.summary}")
             Future.failed(
-              UpstreamErrorResponse(s"NPS submission returned status [${response.status}]", response.status)
+              UpstreamErrorResponse(s"NPS submission returned status [${response.status}]$detail", response.status)
             )
           }
         }
