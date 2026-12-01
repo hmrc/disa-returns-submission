@@ -24,7 +24,6 @@ import play.api.http.HeaderNames.AUTHORIZATION
 import play.api.http.Status.*
 import play.api.test.Helpers.await
 import uk.gov.hmrc.disareturnssubmission.BaseIntegrationSpec
-import uk.gov.hmrc.disareturnssubmission.config.AppConfig
 import uk.gov.hmrc.http.UpstreamErrorResponse
 
 import scala.jdk.CollectionConverters.*
@@ -36,7 +35,7 @@ class NpsConnectorISpec extends BaseIntegrationSpec {
   private val npsPath                     = s"/disa/$testZReference/obligations/monthly"
   private val npsBearerToken              = "nps-stub-token"
   private val payload                     = """{"obligations":[{"accountIdentifier":"ACC123"}],"timestamp":"2026-01-01T00:00:00Z"}"""
-  val appConfig: AppConfig                = mock[AppConfig]
+
   private def body: Source[ByteString, ?] = Source.single(ByteString(payload))
 
   private def send(): Future[Unit] = connector.sendSubmission(testZReference, body)
@@ -71,6 +70,7 @@ class NpsConnectorISpec extends BaseIntegrationSpec {
         postRequestedFor(urlEqualTo(npsPath))
           .withHeader(AUTHORIZATION, equalTo(s"Bearer $npsBearerToken"))
           .withHeader("gov-uk-originator-id", equalTo("disa-returns-submission"))
+          .withHeader("correlationId", equalTo(testCorrelationId))
       )
     }
 

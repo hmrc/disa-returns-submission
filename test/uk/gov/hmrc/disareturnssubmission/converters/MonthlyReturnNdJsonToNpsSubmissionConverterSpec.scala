@@ -31,16 +31,81 @@ import scala.util.Using
 import java.time.*
 
 class MonthlyReturnNdJsonToNpsSubmissionConverterSpec extends AnyFreeSpec with Matchers {
-  private val fixedClock             = Clock.fixed(Instant.parse("2024-07-12T16:36:21.445Z"), ZoneOffset.UTC)
-  private val converter              = new MonthlyReturnNdJsonToNpsSubmissionConverter(fixedClock)
-  private val backendContent         = Files.readString(fixture("backend"), UTF_8)
-  private val records                = backendContent.linesIterator.toVector
-  private lazy val expected: JsArray = JsArray(records.map(r => toNps(Json.parse(r))))
-  private val standardRecord         = Json.parse(records.head).as[JsObject]
-  private val defaultBatchLimit      = 3000
-  private val overriddenBatchLimit   = 2500
-  private val highPrecisionAmount    = "1234567890123456789012345678901234567890.12"
-  private val privateAccountNumber   = "private-account"
+  private val fixedClock           = Clock.fixed(Instant.parse("2024-07-12T16:36:21.445Z"), ZoneOffset.UTC)
+  private val converter            = new MonthlyReturnNdJsonToNpsSubmissionConverter(fixedClock)
+  private val backendContent       = Files.readString(fixture("backend"), UTF_8)
+  private val records              = backendContent.linesIterator.toVector
+  private val standardRecord       = Json.parse(records.head).as[JsObject]
+  private val defaultBatchLimit    = 3000
+  private val overriddenBatchLimit = 2500
+  private val highPrecisionAmount  = "1234567890123456789012345678901234567890.12"
+  private val privateAccountNumber = "private-account"
+
+  private val expected: JsArray = Json
+    .parse("""[
+    {
+      "accountIdentifier": "ACC123",
+      "nationalInsuranceNumberAndSuffix": "AB123456C",
+      "firstForename": "Ada",
+      "surname": "Lovelace",
+      "dateOfBirth": "1980-01-02",
+      "isaType": "Cash",
+      "flexibleIsa": true,
+      "lastSubscription": "2026-05-01",
+      "totalSubscriptions": 20,
+      "totalTransferredIn": 10,
+      "totalTransferredOut": 0
+    },
+    {
+      "accountIdentifier": "ACC456",
+      "nationalInsuranceNumberAndSuffix": "AB123456C",
+      "firstForename": "Ada",
+      "secondForename": "Byron",
+      "surname": "Lovelace",
+      "dateOfBirth": "1980-01-02",
+      "isaType": "Stocks and Shares",
+      "flexibleIsa": false,
+      "closureDate": "2026-05-02",
+      "isaClosureReason": "Closed",
+      "lastSubscription": "2026-05-01",
+      "totalSubscriptions": 20,
+      "totalTransferredIn": 10,
+      "totalTransferredOut": 0
+    },
+    {
+      "accountIdentifier": "ACC789",
+      "nationalInsuranceNumberAndSuffix": "AB123456C",
+      "firstForename": "Ada",
+      "surname": "Lovelace",
+      "dateOfBirth": "1980-01-02",
+      "isaType": "Lifetime",
+      "firstSubscription": "2026-04-07",
+      "lastSubscription": "2026-05-01",
+      "lisaQualifyingAddition": -3,
+      "lisaBonusClaim": 4,
+      "totalSubscriptions": 20,
+      "totalTransferredIn": 10,
+      "totalTransferredOut": 0
+    },
+    {
+      "accountIdentifier": "ACC012",
+      "nationalInsuranceNumberAndSuffix": "AB123456C",
+      "firstForename": "Ada",
+      "surname": "Lovelace",
+      "dateOfBirth": "1980-01-02",
+      "isaType": "Lifetime",
+      "firstSubscription": "2026-04-07",
+      "lastSubscription": "2026-05-01",
+      "closureDate": "2026-05-02",
+      "lisaClosureReason": "Transferred in full",
+      "lisaQualifyingAddition": 3,
+      "lisaBonusClaim": -4,
+      "totalSubscriptions": 20,
+      "totalTransferredIn": 10,
+      "totalTransferredOut": 0
+    }
+  ]""")
+    .as[JsArray]
 
   "MonthlyReturnNdJsonToNpsSubmissionConverter" - {
     Seq("backend", "api").foreach { producer =>

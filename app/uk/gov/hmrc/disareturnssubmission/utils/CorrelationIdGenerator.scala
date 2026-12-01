@@ -16,16 +16,21 @@
 
 package uk.gov.hmrc.disareturnssubmission.utils
 
-import java.util.UUID.randomUUID
-import javax.inject.Inject
+import com.google.inject.ImplementedBy
 
-class CorrelationIdGenerator @Inject() () {
+import java.util.UUID.randomUUID
+import javax.inject.{Inject, Singleton}
+
+@ImplementedBy(classOf[DefaultCorrelationIdGenerator])
+trait CorrelationIdGenerator {
+
+  def correlationId: String
+}
+
+@Singleton
+class DefaultCorrelationIdGenerator @Inject() () extends CorrelationIdGenerator {
 
   def generateNewUUID: String = randomUUID.toString
 
-  /** A fresh v4 UUID correlation id for a downstream call. The originating request is tied to this id through the
-    * requestId that is logged and audited alongside it
-    */
-  def correlationId: String = generateNewUUID
-
+  override def correlationId: String = generateNewUUID
 }

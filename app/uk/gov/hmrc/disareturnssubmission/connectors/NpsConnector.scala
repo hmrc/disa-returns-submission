@@ -71,12 +71,11 @@ class NpsConnector @Inject() (
 
   def sendSubmission(zReference: String, body: Source[ByteString, ?]): Future[Unit] =
     retryFor[Unit](s"[NpsConnector][sendSubmission] send NPS submission for zReference [$zReference]")(retryCondition) {
-      val myCorrelationId = correlationIdGenerator.correlationId
       httpClient
         .post(url"${appConfig.npsMonthlyReturnSubmissionService}/disa/$zReference/obligations/monthly")(HeaderCarrier())
         .setHeader(
           AUTHORIZATION          -> s"Bearer ${appConfig.npsMonthlyReturnBearerToken}",
-          "correlationId"        -> myCorrelationId,
+          "correlationId"        -> correlationIdGenerator.correlationId,
           "gov-uk-originator-id" -> appConfig.appName
         )
         .withBody(body)
