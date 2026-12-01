@@ -18,20 +18,32 @@ package uk.gov.hmrc.disareturnssubmission.models.enums
 
 import play.api.libs.json.Format
 
-enum IsaType {
-  case CASH, STOCKS_AND_SHARES, INNOVATIVE_FINANCE, LIFETIME
+enum IsaType(val value: String) extends WireValue {
+  case CASH extends IsaType("Cash")
+  case STOCKS_AND_SHARES extends IsaType("Stocks and Shares")
+  case INNOVATIVE_FINANCE extends IsaType("Innovative Finance")
+  case LIFETIME extends IsaType("Lifetime")
 }
-object IsaType:
-  given Format[IsaType] = EnumFormat(IsaType.values)
+object IsaType {
+  given Format[IsaType] = EnumFormat.withValue(IsaType.values)
+}
 
-enum IsaClosureReason {
-  case CANCELLED, CLOSED, VOID
+enum IsaClosureReason(val value: String) extends WireValue {
+  case CANCELLED extends IsaClosureReason("Cancelled")
+  case CLOSED extends IsaClosureReason("Closed")
+  case VOID extends IsaClosureReason("Void")
 }
-object IsaClosureReason:
-  given Format[IsaClosureReason] = EnumFormat(IsaClosureReason.values)
+object IsaClosureReason {
+  given Format[IsaClosureReason] = EnumFormat.withValue(IsaClosureReason.values)
+}
 
-enum LisaClosureReason {
-  case CANCELLED, CLOSED, VOID, TRANSFERRED_IN_FULL, ALL_FUNDS_WITHDRAWN
+enum LisaClosureReason(val value: String) extends WireValue {
+  case CANCELLED extends LisaClosureReason("Cancelled")
+  case CLOSED extends LisaClosureReason("Closed")
+  case VOID extends LisaClosureReason("Void")
+  case TRANSFERRED_IN_FULL extends LisaClosureReason("Transferred in full")
+  case ALL_FUNDS_WITHDRAWN extends LisaClosureReason("All funds withdrawn")
 }
-object LisaClosureReason:
-  given Format[LisaClosureReason] = EnumFormat(LisaClosureReason.values)
+object LisaClosureReason {
+  given Format[LisaClosureReason] = EnumFormat.withValue(LisaClosureReason.values)
+}

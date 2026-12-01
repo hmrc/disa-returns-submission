@@ -18,16 +18,30 @@ package uk.gov.hmrc.disareturnssubmission.models.enums
 
 import play.api.libs.json.*
 
+trait WireValue:
+  def value: String
+
 object EnumFormat:
+
   def apply[E <: scala.reflect.Enum](values: Array[E]): Format[E] =
     Format(
       Reads {
         case JsString(s) =>
+          values.find(_.toString == s).map(JsSuccess(_)).getOrElse(JsError(s"Unknown value: $s"))
+        case _           => JsError("String expected")
+      },
+      Writes(e => JsString(e.toString))
+    )
+
+  def withValue[E <: scala.reflect.Enum & WireValue](values: Array[E]): Format[E] =
+    Format(
+      Reads {
+        case JsString(s) =>
           values
-            .find(_.toString == s)
+            .find(e => e.value == s || e.toString == s)
             .map(JsSuccess(_))
             .getOrElse(JsError(s"Unknown value: $s"))
         case _           => JsError("String expected")
       },
-      Writes(e => JsString(e.toString))
+      Writes(e => JsString(e.value))
     )

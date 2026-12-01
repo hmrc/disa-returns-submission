@@ -71,7 +71,6 @@ class NpsConnectorISpec extends BaseIntegrationSpec {
         postRequestedFor(urlEqualTo(npsPath))
           .withHeader(AUTHORIZATION, equalTo(s"Bearer $npsBearerToken"))
           .withHeader("gov-uk-originator-id", equalTo("disa-returns-submission"))
-          .withHeader("managingFinancialInstitutionReference", equalTo(testZReference))
       )
     }
 

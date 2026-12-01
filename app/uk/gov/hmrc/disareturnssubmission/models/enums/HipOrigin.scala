@@ -19,7 +19,7 @@ package uk.gov.hmrc.disareturnssubmission.models.enums
 import play.api.libs.json.Format
 
 enum HipOrigin {
-  case HIP, HOD
+  case HIP, HoD
 }
 object HipOrigin:
   given Format[HipOrigin] = EnumFormat(HipOrigin.values)

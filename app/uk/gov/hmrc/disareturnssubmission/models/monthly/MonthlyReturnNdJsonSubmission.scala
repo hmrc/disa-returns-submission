@@ -82,8 +82,8 @@ object MonthlyReturnNdJsonSubmission {
     )
 
   private implicit val isaTypeFormat: Format[IsaType]                             = enumFormat(IsaType.values)
-  private implicit val closureReasonFormat: Format[LisaClosureReason]             =
-    enumFormat(LisaClosureReason.values)
+  private implicit val isaClosureReasonFormat: Format[IsaClosureReason]           = enumFormat(IsaClosureReason.values)
+  private implicit val lisaClosureReasonFormat: Format[LisaClosureReason]         = enumFormat(LisaClosureReason.values)
   private implicit val decimalReads: Reads[BigDecimal]                            = Reads {
     case JsNumber(value) => JsSuccess(value)
     case _               => JsError("Expected a JSON number")

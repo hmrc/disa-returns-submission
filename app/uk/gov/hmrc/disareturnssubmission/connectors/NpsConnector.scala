@@ -27,6 +27,7 @@ import play.api.libs.json.Json
 import play.api.libs.ws.*
 import uk.gov.hmrc.disareturnssubmission.config.AppConfig
 import uk.gov.hmrc.disareturnssubmission.models.errors.NpsErrorResponse
+import uk.gov.hmrc.disareturnssubmission.utils.CorrelationIdGenerator
 import uk.gov.hmrc.http.HttpReads.Implicits.readRaw
 import uk.gov.hmrc.http.client.HttpClientV2
 import uk.gov.hmrc.http.*
@@ -38,6 +39,7 @@ import scala.concurrent.*
 class NpsConnector @Inject() (
   httpClient: HttpClientV2,
   appConfig: AppConfig,
+  correlationIdGenerator: CorrelationIdGenerator,
   override val configuration: Config,
   override val actorSystem: ActorSystem
 )(implicit ec: ExecutionContext)
@@ -69,14 +71,13 @@ class NpsConnector @Inject() (
 
   def sendSubmission(zReference: String, body: Source[ByteString, ?]): Future[Unit] =
     retryFor[Unit](s"[NpsConnector][sendSubmission] send NPS submission for zReference [$zReference]")(retryCondition) {
-      val hc = HeaderCarrier()
+      val myCorrelationId = correlationIdGenerator.correlationId
       httpClient
-        .post(url"${appConfig.npsMonthlyReturnSubmissionService}/disa/$zReference/obligations/monthly")(hc)
+        .post(url"${appConfig.npsMonthlyReturnSubmissionService}/disa/$zReference/obligations/monthly")(HeaderCarrier())
         .setHeader(
-          AUTHORIZATION                           -> s"Bearer ${appConfig.npsMonthlyReturnBearerToken}",
-          "correlationId"                         -> hc.requestId.toString,
-          "gov-uk-originator-id"                  -> appConfig.appName,
-          "managingFinancialInstitutionReference" -> zReference
+          AUTHORIZATION          -> s"Bearer ${appConfig.npsMonthlyReturnBearerToken}",
+          "correlationId"        -> myCorrelationId,
+          "gov-uk-originator-id" -> appConfig.appName
         )
         .withBody(body)
         .execute[HttpResponse]

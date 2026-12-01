@@ -81,7 +81,6 @@ class MonthlyReturnSubmissionWorkItemISpec
         postRequestedFor(urlEqualTo(npsPath))
           .withHeader(AUTHORIZATION, equalTo(s"Bearer $npsBearerToken"))
           .withHeader("gov-uk-originator-id", equalTo("disa-returns-submission"))
-          .withHeader("managingFinancialInstitutionReference", equalTo(testZReference))
           .withRequestBody(
             equalToJson(Json.obj("obligations" -> npsSubmissionJson).toString, false, true) // ignoreArrayOrder = false, ignoreExtraElements = true
           )
