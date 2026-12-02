@@ -26,6 +26,8 @@ import play.api.http.Status.NO_CONTENT
 import play.api.libs.json.Json
 import play.api.libs.ws.*
 import uk.gov.hmrc.disareturnssubmission.config.AppConfig
+import uk.gov.hmrc.disareturnssubmission.models.errors.NpsErrorResponse
+import uk.gov.hmrc.disareturnssubmission.utils.CorrelationIdGenerator
 import uk.gov.hmrc.http.HttpReads.Implicits.readRaw
 import uk.gov.hmrc.http.client.HttpClientV2
 import uk.gov.hmrc.http.*
@@ -37,6 +39,7 @@ import scala.concurrent.*
 class NpsConnector @Inject() (
   httpClient: HttpClientV2,
   appConfig: AppConfig,
+  correlationIdGenerator: CorrelationIdGenerator,
   override val configuration: Config,
   override val actorSystem: ActorSystem
 )(implicit ec: ExecutionContext)
@@ -70,15 +73,20 @@ class NpsConnector @Inject() (
     retryFor[Unit](s"[NpsConnector][sendSubmission] send NPS submission for zReference [$zReference]")(retryCondition) {
       httpClient
         .post(url"${appConfig.npsMonthlyReturnSubmissionService}/disa/$zReference/obligations/monthly")(HeaderCarrier())
-        .setHeader(AUTHORIZATION -> s"Bearer ${appConfig.npsMonthlyReturnBearerToken}")
+        .setHeader(
+          AUTHORIZATION          -> s"Bearer ${appConfig.npsMonthlyReturnBearerToken}",
+          "correlationId"        -> correlationIdGenerator.correlationId,
+          "gov-uk-originator-id" -> appConfig.appName
+        )
         .withBody(body)
         .execute[HttpResponse]
         .flatMap { response =>
           if (response.status == NO_CONTENT) {
             Future.unit
           } else {
+            val detail = NpsErrorResponse.fromBody(response.body).fold("")(error => s" - ${error.summary}")
             Future.failed(
-              UpstreamErrorResponse(s"NPS submission returned status [${response.status}]", response.status)
+              UpstreamErrorResponse(s"NPS submission returned status [${response.status}]$detail", response.status)
             )
           }
         }

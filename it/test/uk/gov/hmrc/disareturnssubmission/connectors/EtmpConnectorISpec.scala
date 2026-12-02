@@ -17,7 +17,7 @@
 package uk.gov.hmrc.disareturnssubmission.connectors
 
 import com.github.tomakehurst.wiremock.client.WireMock
-import com.github.tomakehurst.wiremock.client.WireMock.{aResponse, getRequestedFor, stubFor, urlEqualTo, verify}
+import com.github.tomakehurst.wiremock.client.WireMock.*
 import play.api.http.HeaderNames.AUTHORIZATION
 import play.api.http.Status.{NOT_FOUND, OK, SERVICE_UNAVAILABLE}
 import play.api.libs.json.Json

@@ -38,7 +38,7 @@ import play.api.test.DefaultAwaitTimeout
 import play.api.test.Helpers.await
 import uk.gov.hmrc.disareturnssubmission.services.TimeSource
 import uk.gov.hmrc.disareturnssubmission.utils.Constants.*
-import uk.gov.hmrc.disareturnssubmission.utils.RequestUtils
+import uk.gov.hmrc.disareturnssubmission.utils.{CorrelationIdGenerator, RequestUtils}
 import uk.gov.hmrc.http.test.WireMockSupport
 import uk.gov.hmrc.mongo.MongoComponent
 import uk.gov.hmrc.play.audit.http.connector.DatastreamMetrics
@@ -63,13 +63,18 @@ trait BaseIntegrationSpec
 
   protected val integrationTestNow: Instant = Instant.parse("2026-06-17T12:00:00Z")
   protected def clock: Clock                = Clock.fixed(integrationTestNow, ZoneOffset.UTC)
+  protected val testCorrelationId = "test-correlation-id"
+  protected val fixedCorrelationIdGenerator: CorrelationIdGenerator = new CorrelationIdGenerator {
+    override def correlationId: String = testCorrelationId
+  }
 
   override lazy val app: Application = new GuiceApplicationBuilder()
     .configure(config)
     .overrides(
       bind[Clock].toInstance(clock),
       bind[TimeSource].toInstance((_: String) => Future.successful(integrationTestNow)),
-      bind[DatastreamMetrics].toInstance(DatastreamMetrics.disabled)
+      bind[DatastreamMetrics].toInstance(DatastreamMetrics.disabled),
+      bind[CorrelationIdGenerator].toInstance(fixedCorrelationIdGenerator)
     )
     .build()
 
