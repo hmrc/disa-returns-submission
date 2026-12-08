@@ -40,7 +40,7 @@ class MonthlyReturnReportingStatusController @Inject() (
 
   def status(zReference: String): Action[AnyContent] =
     auth.authorizedAction(readPermission).async { implicit request =>
-      zReferenceValidator.normalize(zReference) match {
+      zReferenceValidator.normalise(zReference) match {
         case Some(normalizedZReference) =>
           reportingStatusService
             .get(normalizedZReference)

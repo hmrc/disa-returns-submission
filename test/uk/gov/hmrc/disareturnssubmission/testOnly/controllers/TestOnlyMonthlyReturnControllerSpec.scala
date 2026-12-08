@@ -22,7 +22,7 @@ import play.api.libs.json.Json
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import uk.gov.hmrc.disareturnssubmission.repositories.*
-import uk.gov.hmrc.disareturnssubmission.validators.StrictZReferenceValidator
+import uk.gov.hmrc.disareturnssubmission.validators.RegexZReferenceValidator
 
 import scala.concurrent.Future
 
@@ -39,7 +39,7 @@ class TestOnlyMonthlyReturnControllerSpec extends SpecBase {
         returns,
         declarations,
         submissions,
-        new StrictZReferenceValidator
+        new RegexZReferenceValidator
       )
 
       val zReferences = Seq(testZReference)

@@ -65,7 +65,7 @@ class TestOnlyOverridesController @Inject() (
 
   private def withZReference(zReference: String)(f: String => Future[TestOverride]): Future[Result] =
     zReferenceValidator
-      .normalize(zReference)
+      .normalise(zReference)
       .map(normalized => f(normalized).map(context => Ok(Json.toJson(context))))
       .getOrElse(badRequest("invalid zReference"))
 
@@ -73,7 +73,7 @@ class TestOnlyOverridesController @Inject() (
     body.validate[A].fold(_ => badRequest(error), f)
 
   private def withValidZReferences(zReferences: Seq[String])(f: Seq[String] => Future[Result]): Future[Result] = {
-    val normalized = zReferences.map(zReferenceValidator.normalize)
+    val normalized = zReferences.map(zReferenceValidator.normalise)
     if (zReferences.isEmpty || normalized.exists(_.isEmpty)) {
       badRequest("zReferences must be a non-empty array of valid Z-references")
     } else {

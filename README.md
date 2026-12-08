@@ -44,10 +44,10 @@ If starting through service-manager, pass the same JVM parameter in the local se
 
 ### Performance tests
 
-Run with test-only routes and extended Z-references:
+Run with test-only routes:
 
 ```bash
-sbt -Dapplication.router=testOnlyDoNotUseInAppConf.Routes -Dfeatures.strict-z-reference-validation-enabled=false run
+sbt -Dapplication.router=testOnlyDoNotUseInAppConf.Routes run
 ```
 
 The following test-only routes are available only with that router:
@@ -74,10 +74,8 @@ aggregate-backed test implementations. Production monthly-return and reporting-w
 status routes therefore observe test-only clock and reporting-window overrides while this router is active. With the
 normal router, they use `SystemClock` and the configured declaration-period boundaries only and never query overrides.
 
-Z-references are canonically uppercased using `Locale.ROOT`. Utilities that previously normalized references continue
-to trim them before validation. By default a valid reference is `Z` followed by exactly four digits. Setting
-`features.strict-z-reference-validation-enabled=false` uses loose validation that accepts four to eight digits instead. Persisted overrides are
-keyed by the canonical value, so `z1234` and `Z1234` address the same state.
+A Z-reference is `Z` followed by exactly four or six digits. Persisted overrides use trimmed, uppercase references, so
+`z1234` and `Z1234` address the same state.
 
 The production reporting-window status route remains available for the effective status of a normalized Z-reference:
 

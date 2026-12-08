@@ -27,16 +27,18 @@ class ValidationHelper @Inject() (zReferenceValidator: ZReferenceValidator) {
     taxYear: String,
     month: Int
   ): Either[String, (String, String, Int)] = {
-    val maybeMonth = MonthValidator.parse(month)
+    val maybeMonth      = MonthValidator.parse(month)
+    val maybeZReference =
+      Option(zReference).filter(ref => ref == ref.trim).flatMap(zReferenceValidator.normalise)
 
     val errors = Seq(
-      when(!zReferenceValidator.isValid(zReference))("zReference"),
+      when(maybeZReference.isEmpty)("zReference"),
       when(!TaxYearValidator.isValid(taxYear))("taxYear"),
       when(maybeMonth.isEmpty)("month")
     ).flatten
 
     errors match {
-      case Nil           => Right((zReferenceValidator.normalize(zReference).get, taxYear, maybeMonth.get))
+      case Nil           => Right((maybeZReference.get, taxYear, maybeMonth.get))
       case invalidFields => Left(s"Invalid monthly return submission fields: [${invalidFields.mkString(", ")}]")
     }
   }

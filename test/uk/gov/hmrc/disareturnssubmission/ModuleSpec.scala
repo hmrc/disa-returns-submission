@@ -44,17 +44,8 @@ class ModuleSpec extends SpecBase {
       } finally await(overrideApp.stop())
     }
 
-    "must bind strict Z-reference validation by default" in {
-      inject[ZReferenceValidator] mustBe a[StrictZReferenceValidator]
-    }
-
-    "must bind loose Z-reference validation when strict validation is disabled" in {
-      val looseApp = applicationBuilder()
-        .configure("features.strict-z-reference-validation-enabled" -> false)
-        .build()
-
-      try looseApp.injector.instanceOf[ZReferenceValidator] mustBe a[LooseZReferenceValidator]
-      finally await(looseApp.stop())
+    "must bind the regex Z-reference validator" in {
+      inject[ZReferenceValidator] mustBe a[RegexZReferenceValidator]
     }
   }
 }

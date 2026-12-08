@@ -82,7 +82,7 @@ class TestOnlyMonthlyReturnController @Inject() (
         .validate[Seq[String]]
         .asOpt
         .getOrElse(Seq.empty)
-        .map(zReferenceValidator.normalize)
+        .map(zReferenceValidator.normalise)
 
       if (normalized.nonEmpty && normalized.forall(_.isDefined)) {
         cleanup(normalized.flatten.distinct)

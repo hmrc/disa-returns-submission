@@ -20,33 +20,25 @@ import base.SpecBase
 
 class ValidationHelperSpec extends SpecBase {
 
-  private val strictValidator  = new StrictZReferenceValidator
-  private val looseValidator   = new LooseZReferenceValidator
-  private val validationHelper = new ValidationHelper(strictValidator)
+  private val validator        = new RegexZReferenceValidator
+  private val validationHelper = new ValidationHelper(validator)
 
   "ZReferenceValidator.isValid" - {
 
-    "must return true for a valid upper or lower case zReference" in {
-      strictValidator.isValid(testZReference) mustBe true
-      strictValidator.isValid(lowercaseTestZReference) mustBe true
+    "must accept uppercase references with four or six digits" in {
+      validator.isValid(testZReference) mustBe true
+      validator.isValid("Z123456") mustBe true
     }
 
-    "must return false for an invalid zReference" in {
-      strictValidator.isValid(invalidTestZReference) mustBe false
-      strictValidator.isValid("Z12345") mustBe false
-      strictValidator.isValid(null) mustBe false
-    }
+    "must return false for an invalid zReference" in
+      Seq(invalidTestZReference, lowercaseTestZReference, "Z12345", "Z1234567", "Z12345678", null)
+        .foreach(reference => validator.isValid(reference) mustBe false)
 
-    "must support four to eight digits in loose mode" in {
-      looseValidator.isValid("Z1234") mustBe true
-      looseValidator.isValid("z12345678") mustBe true
-      looseValidator.isValid("Z123") mustBe false
-      looseValidator.isValid("Z123456789") mustBe false
-    }
-
-    "must normalize with Locale-independent uppercase and preserved trimming" in {
-      strictValidator.normalize("  z1234  ") mustBe Some("Z1234")
-      strictValidator.normalize(null) mustBe None
+    "must normalise with Locale-independent uppercase and preserved trimming" in {
+      validator.normalise("  z1234  ") mustBe Some("Z1234")
+      validator.normalise("  z123456  ") mustBe Some("Z123456")
+      validator.normalise("  z12345678  ") mustBe None
+      validator.normalise(null) mustBe None
     }
   }
 
@@ -83,6 +75,8 @@ class ValidationHelperSpec extends SpecBase {
     "must normalise valid path parameters" in {
       validationHelper.validateParams(lowercaseTestZReference, testTaxYear, testMonth) mustBe
         Right((testZReference, testTaxYear, testMonth))
+      validationHelper.validateParams("z123456", testTaxYear, testMonth) mustBe
+        Right(("Z123456", testTaxYear, testMonth))
     }
 
     "must return all invalid field names" in {

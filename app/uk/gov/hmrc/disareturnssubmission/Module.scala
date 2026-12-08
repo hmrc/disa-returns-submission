@@ -51,13 +51,6 @@ class Module extends AppModule:
     val testOnlyRoutesEnabled =
       configuration.getOptional[String]("application.router").contains("testOnlyDoNotUseInAppConf.Routes")
 
-    val zReferenceValidatorBinding =
-      if (configuration.get[Boolean]("features.strict-z-reference-validation-enabled")) {
-        binding[ZReferenceValidator].to[StrictZReferenceValidator]
-      } else {
-        binding[ZReferenceValidator].to[LooseZReferenceValidator]
-      }
-
     val overrideBindings: Seq[Binding[?]] =
       if (testOnlyRoutesEnabled) {
         Seq(
@@ -77,6 +70,6 @@ class Module extends AppModule:
       binding[MonthlyReturnSubmissionWorkItemJob].toSelf,
       binding[Clock].to(Clock.systemDefaultZone.withZone(ZoneOffset.UTC)),
       binding[NdjsonRecordCounter].to[NdjsonRecordCounterImpl],
-      zReferenceValidatorBinding
+      binding[ZReferenceValidator].to[RegexZReferenceValidator]
     ) ++ overrideBindings ++ authTokenInitialiserBindings
   }

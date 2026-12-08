@@ -20,23 +20,15 @@ import java.util.Locale
 
 trait ZReferenceValidator {
   def isValid(zReference: String): Boolean
-  def normalize(zReference: String): Option[String]
+  def normalise(zReference: String): Option[String]
 }
 
-abstract class RegexZReferenceValidator(minDigits: Int, maxDigits: Int) extends ZReferenceValidator {
-
-  private val pattern = s"Z[0-9]{$minDigits,$maxDigits}".r
+final class RegexZReferenceValidator extends ZReferenceValidator {
+  private val pattern = "^Z([0-9]{4}|[0-9]{6})$".r
 
   override def isValid(zReference: String): Boolean =
-    canonical(zReference).exists(pattern.matches)
+    Option(zReference).exists(pattern.matches)
 
-  override def normalize(zReference: String): Option[String] =
-    canonical(Option(zReference).map(_.trim).orNull).filter(pattern.matches)
-
-  private def canonical(zReference: String): Option[String] =
-    Option(zReference).map(_.toUpperCase(Locale.ROOT))
+  override def normalise(zReference: String): Option[String] =
+    Option(zReference).map(_.trim.toUpperCase(Locale.ROOT)).filter(isValid)
 }
-
-final class StrictZReferenceValidator extends RegexZReferenceValidator(4, 4)
-
-final class LooseZReferenceValidator extends RegexZReferenceValidator(4, 8)
