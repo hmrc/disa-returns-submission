@@ -61,9 +61,9 @@ trait BaseIntegrationSpec
     with TestConstants
     with RequestUtils {
 
-  protected val integrationTestNow: Instant = Instant.parse("2026-06-17T12:00:00Z")
-  protected def clock: Clock                = Clock.fixed(integrationTestNow, ZoneOffset.UTC)
-  protected val testCorrelationId = "test-correlation-id"
+  protected val integrationTestNow: Instant                         = Instant.parse("2026-06-17T12:00:00Z")
+  protected def clock: Clock                                        = Clock.fixed(integrationTestNow, ZoneOffset.UTC)
+  protected val testCorrelationId                                   = "test-correlation-id"
   protected val fixedCorrelationIdGenerator: CorrelationIdGenerator = new CorrelationIdGenerator {
     override def correlationId: String = testCorrelationId
   }

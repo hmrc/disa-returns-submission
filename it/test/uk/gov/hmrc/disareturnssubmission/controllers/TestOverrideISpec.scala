@@ -16,6 +16,8 @@
 
 package uk.gov.hmrc.disareturnssubmission.controllers
 
+import com.github.tomakehurst.wiremock.client.WireMock
+import com.github.tomakehurst.wiremock.client.WireMock.{okJson, stubFor, urlEqualTo}
 import play.api.Application
 import play.api.http.Status.{BAD_REQUEST, NO_CONTENT, OK}
 import play.api.inject.bind
@@ -41,7 +43,14 @@ class TestOverrideISpec extends BaseIntegrationSpec {
   private val deletePath      = s"$overridesPath/delete"
   private val overridePath    = s"$overridesPath/$testZReference"
   private val otherPath       = s"$overridesPath/$otherZReference"
-  private val statusPath      = s"$testServicePath/reporting-window/status/$testZReference"
+  private val statusPath      = s"$testServicePath/monthly/$testZReference/reporting-status"
+
+  private def stubEtmpObligationStatus(): Unit =
+    stubFor(
+      WireMock
+        .get(urlEqualTo(s"/etmp/check-obligation-status/$testZReference"))
+        .willReturn(okJson(Json.obj("obligationAlreadyMet" -> false).toString()))
+    )
 
   "test override journey" should {
 
@@ -65,6 +74,7 @@ class TestOverrideISpec extends BaseIntegrationSpec {
         (aggregate \ "reportingWindow" \ "startDate").as[String] shouldBe "2026-06-19T23:59:00Z"
       }
 
+      stubEtmpObligationStatus()
       val statusJson = get(statusPath).json
       (statusJson \ "reportingWindowOpen").as[Boolean] shouldBe true
       (statusJson \ "reportingWindowStart").as[String] shouldBe "2026-06-19T23:59:00Z"
