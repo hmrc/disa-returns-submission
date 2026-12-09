@@ -24,7 +24,7 @@ import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import uk.gov.hmrc.disareturnssubmission.testOnly.models.*
 import uk.gov.hmrc.disareturnssubmission.testOnly.services.TestOverrideService
-import uk.gov.hmrc.disareturnssubmission.validators.StrictZReferenceValidator
+import uk.gov.hmrc.disareturnssubmission.validators.RegexZReferenceValidator
 
 import java.time.{Instant, LocalDate}
 import scala.concurrent.Future
@@ -35,7 +35,7 @@ class TestOnlyOverridesControllerSpec extends SpecBase with BeforeAndAfterEach {
   private val controller   = new TestOnlyOverridesController(
     stubControllerComponents(),
     service,
-    new StrictZReferenceValidator
+    new RegexZReferenceValidator
   )
   private val instant      = Instant.parse("2026-05-17T00:00:00Z")
   private val testOverride = TestOverride(
