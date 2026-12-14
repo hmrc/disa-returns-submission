@@ -60,7 +60,7 @@ The following test-only routes are available only with that router:
 - `DELETE /disa-returns-submission/test-only/monthly-returns/cleanup`
 - `DELETE /disa-returns-submission/test-only/monthly-returns/work-items/`
 
-Production monthly-return and reporting-window routes require an internal-auth token. Local Bruno requests use:
+Production monthly-return and reporting-status routes require an internal-auth token. Local Bruno requests use:
 
 ```text
 Authorization: valid-internal-auth-token-disa-returns-backend
@@ -70,32 +70,24 @@ That token must exist in local internal-auth with `READ` and `WRITE` permissions
 The test-only routes above remain unauthenticated.
 
 Enabling this router also changes dependency bindings. `TimeSource` and `MonthlyReturnReportingWindowService` are bound to
-aggregate-backed test implementations. Production monthly-return and reporting-window
-status routes therefore observe test-only clock and reporting-window overrides while this router is active. With the
+aggregate-backed test implementations. Production monthly-return and reporting-status
+routes therefore observe test-only clock and reporting-window overrides while this router is active. With the
 normal router, they use `SystemClock` and the configured declaration-period boundaries only and never query overrides.
 
 A Z-reference is `Z` followed by exactly four or six digits. Persisted overrides use trimmed, uppercase references, so
 `z1234` and `Z1234` address the same state.
 
-The production reporting-window status route remains available for the effective status of a normalized Z-reference:
-
-```text
-GET /disa-returns-submission/reporting-window/status/:zReference
-```
-
-It requires the `READ` permission, returns `200 OK` with a `reportingWindowOpen` boolean for a valid Z-reference, and
-returns `400 Bad Request` for an invalid Z-reference. With the test-only router it observes the aggregate override.
-
-The monthly return reporting status route combines the reporting window, ETMP obligation and declaration checks for the
-current reporting period:
+The monthly return reporting status route gives the effective status of a normalized Z-reference. It combines the
+reporting window, ETMP obligation and declaration checks for the current reporting period, which is the month before
+the resolved instant:
 
 ```text
 GET /disa-returns-submission/monthly/:zReference/reporting-status
 ```
 
 It requires the `READ` permission, returns `200 OK` for a valid Z-reference, `400 Bad Request` for an invalid
-Z-reference, and `500 Internal Server Error` if any check fails. With the test-only router it observes the
-override.
+Z-reference, and `500 Internal Server Error` if any check fails. With the test-only router it observes the aggregate
+clock and reporting-window override.
 
 ```json
 {
@@ -148,7 +140,7 @@ Successful PUT returns `204`. Single-reference GET returns `200` with this flat 
 
 Absent fields are returned as `null`. `POST /disa-returns-submission/test-only/overrides/delete` accepts
 `{"zReferences":["Z1234","Z5678"]}`, removes all matching aggregates, and returns `204`.
-The override endpoint only reports configured overrides; use the production reporting-window status endpoint for the
+The override endpoint only reports configured overrides; use the production reporting-status endpoint for the
 effective status. Submission processing uses `SystemClock` when the aggregate clock is absent or expired, and the
 configured declaration-period boundaries when its reporting window is absent. The complete persistence document is
 keyed by normalized Z-reference in one `testOverrides` MongoDB collection and expires after `testOverrideTtlHours`,
@@ -321,8 +313,9 @@ Bruno fixture setup uses scoped cleanup. The `TestOnly/GlobalCleanup` requests a
 `allowGlobalCleanup=true`. To run them, use
 `bru run TestOnly/GlobalCleanup --env Local --env-var allowGlobalCleanup=true`.
 
-The `ReportingWindow/01-200-status-open-by-override` Bruno journey creates one aggregate, verifies the production status
-route, and deletes the aggregate. The test-only override folder covers GET, bulk replacement, omitted-field clearing,
+The `ReportingStatus/01-200-status-open-by-override` Bruno journey creates one aggregate, verifies that the production
+reporting-status route returns the overridden window, clock and reporting period, and deletes the aggregate. It calls
+ETMP for the obligation status, so the ETMP stub (disa-returns-stubs) must be running. The test-only override folder covers GET, bulk replacement, omitted-field clearing,
 bulk deletion, and invalid interval behavior.
 
 ### Before you commit

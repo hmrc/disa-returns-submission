@@ -1,8 +1,5 @@
 # microservice specific routes
 
-# reporting window
-GET    /reporting-window/status/:zReference                                uk.gov.hmrc.disareturnssubmission.controllers.MonthlyReturnReportingWindowController.status(zReference: String)
-
 # monthly returns
 POST   /monthly/:zReference/:taxYear/:month                                uk.gov.hmrc.disareturnssubmission.controllers.MonthlyReturnController.create(zReference: String, taxYear: String, month: Int)
 GET    /monthly/:zReference/:taxYear/:month                                uk.gov.hmrc.disareturnssubmission.controllers.MonthlyReturnController.get(zReference: String, taxYear: String, month: Int)

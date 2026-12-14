@@ -82,7 +82,11 @@ class MonthlyReturnSubmissionWorkItemISpec
           .withHeader(AUTHORIZATION, equalTo(s"Bearer $npsBearerToken"))
           .withHeader("gov-uk-originator-id", equalTo("disa-returns-submission"))
           .withRequestBody(
-            equalToJson(Json.obj("obligations" -> npsSubmissionJson).toString, false, true) // ignoreArrayOrder = false, ignoreExtraElements = true
+            equalToJson(
+              Json.obj("obligations" -> npsSubmissionJson).toString,
+              false,
+              true
+            ) // ignoreArrayOrder = false, ignoreExtraElements = true
           )
           .withRequestBody(matchingJsonPath("$.timestamp"))
       )
@@ -94,13 +98,15 @@ class MonthlyReturnSubmissionWorkItemISpec
 
     Seq("backend", "api").foreach { producer =>
       s"transfer all four $producer variants using the shared submission schema" in {
-        val input = Files.readString(fixture(producer), UTF_8)
+        val input               = Files.readString(fixture(producer), UTF_8)
         val expectedObligations = JsArray(
           Files
             .readString(fixture("backend"), UTF_8)
             .linesIterator
             .filter(_.trim.nonEmpty)
-            .map(line => Json.toJson(MonthlyReturnNpsSubmission.fromNdJson(Json.parse(line).as[MonthlyReturnNdJsonSubmission])))
+            .map(line =>
+              Json.toJson(MonthlyReturnNpsSubmission.fromNdJson(Json.parse(line).as[MonthlyReturnNdJsonSubmission]))
+            )
             .toSeq
         )
         stubNps(NO_CONTENT)

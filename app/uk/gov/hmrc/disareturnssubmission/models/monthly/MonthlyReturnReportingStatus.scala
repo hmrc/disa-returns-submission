@@ -32,7 +32,5 @@ final case class MonthlyReturnReportingStatus(
 )
 
 object MonthlyReturnReportingStatus {
-  import MonthlyReturnReportingWindowStatus.instantFormat
-
   implicit val format: OFormat[MonthlyReturnReportingStatus] = Json.format[MonthlyReturnReportingStatus]
 }

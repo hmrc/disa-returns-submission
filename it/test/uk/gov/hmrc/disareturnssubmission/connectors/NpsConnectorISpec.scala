@@ -31,10 +31,10 @@ import scala.concurrent.Future
 
 class NpsConnectorISpec extends BaseIntegrationSpec {
 
-  private val connector                   = inject[NpsConnector]
-  private val npsPath                     = s"/disa/$testZReference/obligations/monthly"
-  private val npsBearerToken              = "nps-stub-token"
-  private val payload                     = """{"obligations":[{"accountIdentifier":"ACC123"}],"timestamp":"2026-01-01T00:00:00Z"}"""
+  private val connector      = inject[NpsConnector]
+  private val npsPath        = s"/disa/$testZReference/obligations/monthly"
+  private val npsBearerToken = "nps-stub-token"
+  private val payload        = """{"obligations":[{"accountIdentifier":"ACC123"}],"timestamp":"2026-01-01T00:00:00Z"}"""
 
   private def body: Source[ByteString, ?] = Source.single(ByteString(payload))
 
@@ -73,7 +73,6 @@ class NpsConnectorISpec extends BaseIntegrationSpec {
           .withHeader("correlationId", equalTo(testCorrelationId))
       )
     }
-
 
     Seq(
       (

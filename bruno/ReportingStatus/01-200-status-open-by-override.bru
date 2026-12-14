@@ -5,7 +5,7 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}{{servicePath}}/reporting-window/status/{{overrideZReference}}
+  url: {{baseUrl}}{{servicePath}}/monthly/{{overrideZReference}}/reporting-status
   body: none
   auth: none
 }
@@ -13,6 +13,13 @@ get {
 assert {
   res.status: eq 200
   res.body.reportingWindowOpen: eq true
+  res.body.reportingWindowStart: eq {{reportingWindowOverrideStart}}
+  res.body.reportingWindowEnd: eq {{reportingWindowOverrideEnd}}
+  res.body.resolvedAt: eq {{outsideDeclarationPeriodDate}}T00:00:00Z
+  res.body.taxYear: eq {{taxYear}}
+  res.body.month: eq {{month}}
+  res.body.obligationClosed: isBoolean
+  res.body.monthlyReturnDeclared: eq false
 }
 
 script:pre-request {
