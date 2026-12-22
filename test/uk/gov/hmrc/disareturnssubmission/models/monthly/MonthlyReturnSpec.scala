@@ -20,9 +20,14 @@ import base.SpecBase
 import play.api.libs.json.*
 
 class MonthlyReturnSpec extends SpecBase {
-  private val storedReference        = "stored-reference"
-  private val missingReference       = "missing-reference"
-  private val npsDeclaredOnFieldName = "npsDeclaredOn"
+  private val storedReference                  = "stored-reference"
+  private val missingReference                 = "missing-reference"
+  private val testExistingUpdatedOnString      = testExistingUpdatedOn.toString
+  private val testCreatedOnString              = testCreatedOn.toString
+  private val testExistingUpdatedOnEpochMillis = testExistingUpdatedOn.toEpochMilli.toString
+  private val lastUpdatedFieldName             = "lastUpdated"
+  private val mongoDateFieldName               = "$date"
+  private val mongoNumberLongFieldName         = "$numberLong"
 
   private val emptyMonthlyReturn = MonthlyReturn(
     zReference = testZReference,
@@ -84,7 +89,7 @@ class MonthlyReturnSpec extends SpecBase {
     "must default createdOn, nilReturn, submissions, declaredOn and npsDeclaredOn when they are missing from the JSON" in
       Seq(MonthlyReturn.format, MonthlyReturn.mongoFormat).foreach { format =>
         val minimalJson = Json.toJson(emptyMonthlyReturn)(format).as[JsObject] -
-          createdOnFieldName - nilReturnFieldName - "submissions" - declaredOnFieldName - npsDeclaredOnFieldName
+          createdOnFieldName - nilReturnFieldName - submissionsFieldName - declaredOnFieldName - npsDeclaredOnFieldName
 
         minimalJson.as[MonthlyReturn](format) mustBe emptyMonthlyReturn
       }

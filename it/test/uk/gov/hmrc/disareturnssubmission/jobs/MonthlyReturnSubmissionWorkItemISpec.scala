@@ -22,7 +22,6 @@ import com.github.tomakehurst.wiremock.stubbing.Scenario
 import org.scalatest.concurrent.Eventually
 import play.api.Logger
 import play.api.http.HeaderNames.*
-import play.api.http.MimeTypes.JSON
 import play.api.http.Status.*
 import play.api.libs.json.*
 import play.api.test.Helpers.await
@@ -64,7 +63,6 @@ class MonthlyReturnSubmissionWorkItemISpec
   private val lastBatchRecordCount    = multiBatchRecordCount - maxRecordsPerSubmission
   private val secondBatchFirstAccount = s"BATCH${maxRecordsPerSubmission + 1}"
   private val retryCheckDelayMillis   = 200L
-  private val npsBearerToken          = "nps-stub-token"
   private val recoveredState          = "recovered"
 
   "submission work item" should {
@@ -83,7 +81,7 @@ class MonthlyReturnSubmissionWorkItemISpec
           .withHeader("gov-uk-originator-id", equalTo("disa-returns-submission"))
           .withRequestBody(
             equalToJson(
-              Json.obj("obligations" -> npsSubmissionJson).toString,
+              Json.obj(obligationsFieldName -> npsSubmissionJson).toString,
               false,
               true
             ) // ignoreArrayOrder = false, ignoreExtraElements = true
@@ -119,7 +117,7 @@ class MonthlyReturnSubmissionWorkItemISpec
         verify(
           1,
           postRequestedFor(urlEqualTo(npsPath))
-            .withRequestBody(equalToJson(Json.obj("obligations" -> expectedObligations).toString, false, true))
+            .withRequestBody(equalToJson(Json.obj(obligationsFieldName -> expectedObligations).toString, false, true))
             .withRequestBody(matchingJsonPath("$.timestamp"))
         )
       }
@@ -179,7 +177,7 @@ class MonthlyReturnSubmissionWorkItemISpec
       verify(
         2,
         postRequestedFor(urlEqualTo(npsPath))
-          .withRequestBody(equalToJson(Json.obj("obligations" -> npsSubmissionJson).toString, false, true))
+          .withRequestBody(equalToJson(Json.obj(obligationsFieldName -> npsSubmissionJson).toString, false, true))
           .withRequestBody(matchingJsonPath("$.timestamp"))
       )
       verify(1, getRequestedFor(urlEqualTo(objectStorePath)))
@@ -341,7 +339,9 @@ class MonthlyReturnSubmissionWorkItemISpec
       .map(request => Json.parse(request.getBodyAsString))
 
   private def npsBatches: Seq[Seq[String]] =
-    npsRequestBodies.map(body => (body \ "obligations").as[Seq[JsValue]].map(r => (r \ "accountIdentifier").as[String]))
+    npsRequestBodies.map(body =>
+      (body \ obligationsFieldName).as[Seq[JsValue]].map(r => (r \ "accountIdentifier").as[String])
+    )
 
   private def workItem: WorkItem[MonthlyReturnSubmissionWorkItem] =
     await(inject[MonthlyReturnSubmissionWorkItemRepository].collection.find().headOption()).get

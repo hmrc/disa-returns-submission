@@ -36,6 +36,7 @@ import scala.concurrent.Future
 class MonthlyReturnReportingStatusControllerSpec extends SpecBase with BeforeAndAfterEach {
 
   private val mockReportingStatusService = mock[MonthlyReturnReportingStatusService]
+  private val resolvedAt                 = Instant.parse("2026-06-12T00:00:00Z")
 
   override lazy val app: Application = applicationBuilder(
     Seq(
@@ -45,9 +46,7 @@ class MonthlyReturnReportingStatusControllerSpec extends SpecBase with BeforeAnd
 
   private lazy val controller = inject[MonthlyReturnReportingStatusController]
 
-  private val path                   = s"/monthly/$testZReference/reporting-status"
-  private val validInternalAuthToken = "valid-internal-auth-token-disa-returns-backend"
-
+  private val path              = s"/monthly/$testZReference/reporting-status"
   private def authorizedRequest = FakeRequest(GET, path).withHeaders(AUTHORIZATION -> validInternalAuthToken)
 
   override protected def beforeEach(): Unit = {
@@ -57,9 +56,9 @@ class MonthlyReturnReportingStatusControllerSpec extends SpecBase with BeforeAnd
 
   private val testReportingStatus = MonthlyReturnReportingStatus(
     reportingWindowOpen = true,
-    reportingWindowStart = Instant.parse("2026-06-06T00:00:00Z"),
-    reportingWindowEnd = Instant.parse("2026-06-19T23:59:59Z"),
-    resolvedAt = Instant.parse("2026-06-12T00:00:00Z"),
+    reportingWindowStart = juneReportingWindowStart,
+    reportingWindowEnd = juneReportingWindowEnd,
+    resolvedAt = resolvedAt,
     taxYear = testTaxYear,
     month = testMonth,
     obligationClosed = false,

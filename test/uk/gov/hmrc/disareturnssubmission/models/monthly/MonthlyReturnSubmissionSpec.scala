@@ -60,8 +60,8 @@ class MonthlyReturnSubmissionSpec extends SpecBase {
 
     "must require status when reading a MonthlyReturnSubmission" in {
       val json = Json.obj(
-        "reference" -> testUploadReference,
-        "createdOn" -> testCreatedOn
+        submissionReferenceFieldName -> testUploadReference,
+        createdOnFieldName           -> testCreatedOn
       )
 
       Json.fromJson[MonthlyReturnSubmission](json) mustBe a[JsError]

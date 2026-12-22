@@ -95,7 +95,7 @@ class MonthlyReturnSubmissionProcessingServiceSpec extends SpecBase with LogCapt
         messages.mkString must not include "ACC123"
       }
 
-      (Json.parse(await(payload.future).utf8String) \ "obligations").as[JsArray] mustBe npsSubmissionJson
+      (Json.parse(await(payload.future).utf8String) \ obligationsFieldName).as[JsArray] mustBe npsSubmissionJson
       verify(objectStore).getFile(eqTo(item.reference))(any())
       verify(repository).markSubmissionNpsSubmitted(item.zReference, item.taxYear, item.month, item.reference)
       assertCleaned()
@@ -119,7 +119,7 @@ class MonthlyReturnSubmissionProcessingServiceSpec extends SpecBase with LogCapt
       result.failed.foreach(e => payloads.foreach(_.tryFailure(e)))
 
       val firstPayload = Json.parse(await(payloads.head.future).utf8String)
-      (firstPayload \ "obligations").as[JsArray] mustBe Json.arr(npsSubmissionJson.value.head)
+      (firstPayload \ obligationsFieldName).as[JsArray] mustBe Json.arr(npsSubmissionJson.value.head)
 
       val batches = paths.asScala.filter(_.getFileName.toString.contains(jsonBatchFileMarker)).toList
       batches.size mustBe batchCount
@@ -130,7 +130,7 @@ class MonthlyReturnSubmissionProcessingServiceSpec extends SpecBase with LogCapt
 
       accepted.head.success(())
       val secondPayload = Json.parse(await(payloads(1).future).utf8String)
-      (secondPayload \ "obligations").as[JsArray] mustBe Json.arr(npsSubmissionJson.value(1))
+      (secondPayload \ obligationsFieldName).as[JsArray] mustBe Json.arr(npsSubmissionJson.value(1))
 
       Files.exists(batches.head) mustBe false
       Files.exists(batches(1)) mustBe true
@@ -167,7 +167,7 @@ class MonthlyReturnSubmissionProcessingServiceSpec extends SpecBase with LogCapt
       assertCleaned()
 
       await(service.process(item)) mustBe (())
-      payloads.asScala.toSeq.map(bytes => (Json.parse(bytes.utf8String) \ "obligations").as[JsArray]) mustBe
+      payloads.asScala.toSeq.map(bytes => (Json.parse(bytes.utf8String) \ obligationsFieldName).as[JsArray]) mustBe
         Seq(0, 1, 0, 1, 0).map(index => Json.arr(npsSubmissionJson.value(index)))
       verify(objectStore, times(2)).getFile(eqTo(item.reference))(any())
       verify(repository).markSubmissionNpsSubmitted(item.zReference, item.taxYear, item.month, item.reference)

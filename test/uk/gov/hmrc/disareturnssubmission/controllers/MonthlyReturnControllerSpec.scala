@@ -45,10 +45,9 @@ class MonthlyReturnControllerSpec extends SpecBase with BeforeAndAfterEach with 
 
   private lazy val controller = inject[MonthlyReturnController]
 
-  private val path                   = s"/monthly/$testZReference/$testTaxYear/$testMonth"
-  private val declarationsPath       = s"$path/declarations"
-  private val submissionsPath        = s"$path/submissions/$testUploadReference"
-  private val validInternalAuthToken = "valid-internal-auth-token-disa-returns-backend"
+  private val path             = s"/monthly/$testZReference/$testTaxYear/$testMonth"
+  private val declarationsPath = s"$path/declarations"
+  private val submissionsPath  = s"$path/submissions/$testUploadReference"
 
   private def authorizedRequest(method: String, path: String) =
     FakeRequest(method, path).withHeaders(AUTHORIZATION -> validInternalAuthToken)
@@ -126,7 +125,7 @@ class MonthlyReturnControllerSpec extends SpecBase with BeforeAndAfterEach with 
         )
 
         status(result) mustBe UNPROCESSABLE_ENTITY
-        (contentAsJson(result) \ "code").as[String] mustBe "DECLARATION_PERIOD_CLOSED"
+        (contentAsJson(result) \ "code").as[String] mustBe declarationPeriodClosedCode
       }
 
       "must return SERVICE_UNAVAILABLE when the service fails" in {
@@ -228,7 +227,7 @@ class MonthlyReturnControllerSpec extends SpecBase with BeforeAndAfterEach with 
       }
 
       "must pass pending submission IDs to the service" in {
-        val pendingSubmissionIds = List(testUploadReference, "second-reference")
+        val pendingSubmissionIds = List(testUploadReference, secondSubmissionReference)
         when(
           mockMonthlyReturnService.declare(
             eqTo(testZReference),
@@ -242,8 +241,8 @@ class MonthlyReturnControllerSpec extends SpecBase with BeforeAndAfterEach with 
         val result = controller.declare(testZReference, testTaxYear, testMonth)(
           authorizedRequest(POST, declarationsPath).withBody(
             Json.obj(
-              nilReturnFieldName     -> false,
-              "pendingSubmissionIds" -> pendingSubmissionIds
+              nilReturnFieldName            -> false,
+              pendingSubmissionIdsFieldName -> pendingSubmissionIds
             )
           )
         )
@@ -287,8 +286,8 @@ class MonthlyReturnControllerSpec extends SpecBase with BeforeAndAfterEach with 
         val result = controller.declare(testZReference, testTaxYear, testMonth)(
           authorizedRequest(POST, declarationsPath).withBody(
             Json.obj(
-              nilReturnFieldName     -> true,
-              "pendingSubmissionIds" -> pendingSubmissionIds
+              nilReturnFieldName            -> true,
+              pendingSubmissionIdsFieldName -> pendingSubmissionIds
             )
           )
         )
@@ -314,8 +313,8 @@ class MonthlyReturnControllerSpec extends SpecBase with BeforeAndAfterEach with 
 
         status(result) mustBe UNPROCESSABLE_ENTITY
         contentAsJson(result) mustBe Json.obj(
-          "code"    -> "MONTHLY_RETURN_ALREADY_DECLARED",
-          "message" -> "This monthly return was already declared"
+          "code"    -> monthlyReturnAlreadyDeclaredCode,
+          "message" -> monthlyReturnAlreadyDeclaredMessage
         )
       }
 
@@ -356,8 +355,8 @@ class MonthlyReturnControllerSpec extends SpecBase with BeforeAndAfterEach with 
 
         status(result) mustBe UNPROCESSABLE_ENTITY
         contentAsJson(result) mustBe Json.obj(
-          "code"    -> "DECLARATION_PERIOD_CLOSED",
-          "message" -> "Monthly declaration period is closed."
+          "code"    -> declarationPeriodClosedCode,
+          "message" -> declarationPeriodClosedMessage
         )
       }
 
@@ -420,7 +419,7 @@ class MonthlyReturnControllerSpec extends SpecBase with BeforeAndAfterEach with 
       )
 
       status(result) mustBe UNSUPPORTED_MEDIA_TYPE
-      contentAsString(result) must include("Content-Type must be application/x-ndjson")
+      contentAsString(result) must include(invalidSubmissionContentTypeMessage)
       verifyNoInteractions(mockMonthlyReturnService)
     }
 
@@ -457,12 +456,12 @@ class MonthlyReturnControllerSpec extends SpecBase with BeforeAndAfterEach with 
 
       val result = controller.storeSubmission(lowercaseTestZReference, testTaxYear, testMonth, testUploadReference)(
         authorizedRequest("PUT", submissionsPath)
-          .withHeaders("Content-Type" -> "application/x-ndjson")
+          .withHeaders(CONTENT_TYPE -> NDJSON_MIME_TYPE)
           .withBody(testTempFile)
       )
 
       status(result) mustBe CONFLICT
-      (contentAsJson(result) \ "code").as[String] mustBe "MONTHLY_RETURN_ALREADY_DECLARED"
+      (contentAsJson(result) \ "code").as[String] mustBe monthlyReturnAlreadyDeclaredCode
     }
 
     "must return SERVICE_UNAVAILABLE when storing fails" in {

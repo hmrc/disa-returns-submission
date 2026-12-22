@@ -32,7 +32,7 @@ class TestOverrideServiceSpec extends SpecBase {
   "TestOverrideService" - {
 
     "must bulk replace overrides" in {
-      val zReferences = Seq(testZReference, "Z5678")
+      val zReferences = Seq(testZReference, alternateTestZReference)
       val request     = TestOverrideRequest(zReferences, None, None)
       when(repository.replace(zReferences, request)).thenReturn(Future.unit)
 
@@ -48,7 +48,7 @@ class TestOverrideServiceSpec extends SpecBase {
     }
 
     "must bulk delete overrides" in {
-      val zReferences = Seq(testZReference, "Z5678")
+      val zReferences = Seq(testZReference, alternateTestZReference)
       when(repository.delete(zReferences)).thenReturn(Future.unit)
 
       service.delete(zReferences).futureValue

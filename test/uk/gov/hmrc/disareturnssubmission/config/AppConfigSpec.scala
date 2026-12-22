@@ -40,7 +40,7 @@ class AppConfigSpec extends SpecBase {
     "must read the submission destination and bearer token" in {
       val config = inject[AppConfig]
       config.npsMonthlyReturnSubmissionService mustBe "http://localhost:1204"
-      config.npsMonthlyReturnBearerToken mustBe "nps-stub-token"
+      config.npsMonthlyReturnBearerToken mustBe npsBearerToken
     }
 
     "must default to 3000 records per submission and accept an override" in {

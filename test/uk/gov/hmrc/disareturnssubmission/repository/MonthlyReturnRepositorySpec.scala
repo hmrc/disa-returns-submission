@@ -49,15 +49,15 @@ class MonthlyReturnRepositorySpec extends SpecBase with DefaultPlayMongoReposito
   private val uploadReference      = testUploadReference
   private val otherUploadReference = "other"
   private val existingUpdated      = testExistingUpdatedOn
-  private val createdOn            = testRepositoryCreatedOn
+  private val createdOn            = Instant.parse("2026-05-17T11:30:00Z")
 
   "MonthlyReturnRepository" - {
 
     "deleteByZReferences" - {
 
       "must delete only monthly returns for the supplied Z-references" in {
-        val otherZReference    = "Z5678"
-        val retainedZReference = "Z9012"
+        val otherZReference    = alternateTestZReference
+        val retainedZReference = anotherTestZReference
         insertMonthlyReturn(buildMonthlyReturn())
         insertMonthlyReturn(buildMonthlyReturn().copy(zReference = otherZReference))
         insertMonthlyReturn(buildMonthlyReturn().copy(zReference = retainedZReference))

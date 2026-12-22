@@ -62,7 +62,7 @@ class MonthlyReturnDeclarationWorkItemRepositorySpec
     }
 
     "must keep different monthly return keys separate" in {
-      val otherZReference = "Z5678"
+      val otherZReference = alternateTestZReference
       val otherTaxYear    = "2027-28"
       val items           = Seq(
         item,
