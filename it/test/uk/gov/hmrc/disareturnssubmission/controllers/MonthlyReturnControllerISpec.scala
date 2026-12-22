@@ -16,6 +16,7 @@
 
 package uk.gov.hmrc.disareturnssubmission.controllers
 
+import play.api.http.HeaderNames.LOCATION
 import play.api.http.Status.*
 import play.api.libs.json.*
 import play.api.test.Helpers.await
@@ -26,18 +27,21 @@ import uk.gov.hmrc.mongo.workitem.ProcessingStatus
 
 class MonthlyReturnControllerISpec extends BaseIntegrationSpec with ObjectStoreWireMockStubs {
 
-  private val monthlyPath        = s"$testServicePath/monthly/$testZReference/$testTaxYear/$testMonth"
-  private val invalidMonthlyPath =
+  private val submissionIdFieldName      = "submissionId"
+  private val submissionDetailsFieldName = "submissionDetails"
+  private val invalidNilReturnValue      = "not-a-boolean"
+  private val monthlyPath                = s"$testServicePath/monthly/$testZReference/$testTaxYear/$testMonth"
+  private val invalidMonthlyPath         =
     s"$testServicePath/monthly/$invalidTestZReference/$invalidTestTaxYear/$invalidTestMonth"
-  private val currentMonthPath   = s"$testServicePath/monthly/$testZReference/$testTaxYear/6"
+  private val currentMonthPath           = s"$testServicePath/monthly/$testZReference/$testTaxYear/6"
 
   private val declarationPath             = monthlyPath ++ "/declarations"
   private val submissionPath              = monthlyPath ++ s"/submissions/$testUploadReference"
   private val currentMonthDeclarationPath = currentMonthPath ++ "/declarations"
   private val storedStatus                = "STORED"
   private val pendingSubmissionRequest    = Json.obj(
-    nilReturnFieldName     -> false,
-    "pendingSubmissionIds" -> Json.arr(testUploadReference)
+    nilReturnFieldName            -> false,
+    pendingSubmissionIdsFieldName -> Json.arr(testUploadReference)
   )
 
   "POST /monthly/:zReference/:taxYear/:month" should {
@@ -46,8 +50,15 @@ class MonthlyReturnControllerISpec extends BaseIntegrationSpec with ObjectStoreW
       val result       = postJson(monthlyPath, nilReturnFalseRequest)
       val submissionId = (result.json \ submissionIdFieldName).as[String]
 
-      result.status                                    shouldBe CREATED
-      (result.json \ submissionIdFieldName).as[String] shouldBe submissionId
+      result.status                                              shouldBe CREATED
+      result.header(LOCATION)                                    shouldBe Some(monthlyPath)
+      (get(monthlyPath).json \ submissionIdFieldName).as[String] shouldBe submissionId
+    }
+
+    "return 400 Bad Request when the create payload is invalid" in {
+      val result = postJson(monthlyPath, Json.obj(nilReturnFieldName -> invalidNilReturnValue))
+
+      result.status shouldBe BAD_REQUEST
     }
 
     "return 400 Bad Request when path parameters are invalid" in {
@@ -57,11 +68,15 @@ class MonthlyReturnControllerISpec extends BaseIntegrationSpec with ObjectStoreW
     }
 
     "return 409 Conflict when the monthly return was already created successfully" in {
-      postJson(monthlyPath, nilReturnFalseRequest)
+      val created = postJson(monthlyPath, nilReturnFalseRequest)
+      created.status shouldBe CREATED
+      val createdSubmissionId = (created.json \ submissionIdFieldName).as[String]
 
       val result = postJson(monthlyPath, nilReturnFalseRequest)
 
-      result.status shouldBe CONFLICT
+      result.status                                              shouldBe CONFLICT
+      (result.json \ submissionIdFieldName).as[String]           shouldBe createdSubmissionId
+      (get(monthlyPath).json \ submissionIdFieldName).as[String] shouldBe createdSubmissionId
     }
 
     "return 422 UnprocessableEntity when the monthly return is not for the previous monthly period" in {
@@ -69,7 +84,7 @@ class MonthlyReturnControllerISpec extends BaseIntegrationSpec with ObjectStoreW
 
       result.status shouldBe UNPROCESSABLE_ENTITY
       result.json   shouldBe Json.obj(
-        "code"    -> "DECLARATION_PERIOD_CLOSED",
+        "code"    -> declarationPeriodClosedCode,
         "message" -> "It is not possible to create a monthly return outside its declaration period"
       )
     }
@@ -140,28 +155,58 @@ class MonthlyReturnControllerISpec extends BaseIntegrationSpec with ObjectStoreW
       workItem.status          shouldBe ProcessingStatus.ToDo
     }
 
-    "create pending submissions with CREATED status when declaring" in {
+    "create one CREATED submission per distinct pending ID when declaring" in {
       postJson(monthlyPath, nilReturnFalseRequest).status shouldBe CREATED
-
       val result = postJson(
         declarationPath,
-        pendingSubmissionRequest
+        Json.obj(
+          nilReturnFieldName            -> false,
+          pendingSubmissionIdsFieldName -> Json.arr(
+            testUploadReference,
+            testUploadReference,
+            secondSubmissionReference
+          )
+        )
       )
 
       result.status shouldBe OK
-      val submissions = (get(monthlyPath).json \ "submissions").as[Seq[JsValue]]
-      submissions.size                                  shouldBe 1
-      (submissions.head \ "reference").as[String]       shouldBe testUploadReference
-      (submissions.head \ "status").as[String]          shouldBe "CREATED"
-      (submissions.head \ "submissionDetails").toOption shouldBe None
+      val submissions = (get(monthlyPath).json \ submissionsFieldName).as[Seq[JsValue]]
+      submissions.map(submission =>
+        (submission \ submissionReferenceFieldName).as[String]
+      ) should contain theSameElementsAs Seq(
+        testUploadReference,
+        secondSubmissionReference
+      )
+      submissions.foreach { submission =>
+        (submission \ "status").as[String]                 shouldBe "CREATED"
+        (submission \ submissionDetailsFieldName).toOption shouldBe None
+      }
+    }
+
+    "create and declare a nil return when none was created beforehand" in {
+      val result = postJson(declarationPath, Json.obj(nilReturnFieldName -> true))
+
+      result.status shouldBe OK
+      val monthlyReturn = get(monthlyPath)
+      monthlyReturn.status                                                                         shouldBe OK
+      (monthlyReturn.json \ nilReturnFieldName).as[Boolean]                                        shouldBe true
+      (monthlyReturn.json \ declaredOnFieldName).toOption                                            should not be empty
+      (monthlyReturn.json \ submissionsFieldName).as[Seq[JsValue]]                                 shouldBe empty
+      await(inject[MonthlyReturnDeclarationWorkItemRepository].collection.countDocuments().head()) shouldBe 1L
+    }
+
+    "return 400 Bad Request when the declaration payload is invalid" in {
+      val result = postJson(declarationPath, Json.obj(nilReturnFieldName -> invalidNilReturnValue))
+
+      result.status shouldBe BAD_REQUEST
     }
 
     "return 400 BadRequest when pending submission IDs are supplied for a nil return" in {
       val result = postJson(
         declarationPath,
         Json.obj(
-          "nilReturn"            -> true,
-          "pendingSubmissionIds" -> Json.arr(testUploadReference)
+          "nilReturn"                   -> true,
+          pendingSubmissionIdsFieldName -> Json.arr(testUploadReference)
         )
       )
 
@@ -175,8 +220,8 @@ class MonthlyReturnControllerISpec extends BaseIntegrationSpec with ObjectStoreW
 
       result.status                                                                                shouldBe UNPROCESSABLE_ENTITY
       result.json                                                                                  shouldBe Json.obj(
-        "code"    -> "MONTHLY_RETURN_ALREADY_DECLARED",
-        "message" -> "This monthly return was already declared"
+        "code"    -> monthlyReturnAlreadyDeclaredCode,
+        "message" -> monthlyReturnAlreadyDeclaredMessage
       )
       await(inject[MonthlyReturnDeclarationWorkItemRepository].collection.countDocuments().head()) shouldBe 1L
     }
@@ -193,8 +238,8 @@ class MonthlyReturnControllerISpec extends BaseIntegrationSpec with ObjectStoreW
 
       result.status shouldBe UNPROCESSABLE_ENTITY
       result.json   shouldBe Json.obj(
-        "code"    -> "DECLARATION_PERIOD_CLOSED",
-        "message" -> "Monthly declaration period is closed."
+        "code"    -> declarationPeriodClosedCode,
+        "message" -> declarationPeriodClosedMessage
       )
     }
 
@@ -229,12 +274,12 @@ class MonthlyReturnControllerISpec extends BaseIntegrationSpec with ObjectStoreW
       val result = putString(submissionPath, ndjsonContent, NDJSON_MIME_TYPE)
 
       result.status shouldBe OK
-      val submissions = (get(monthlyPath).json \ "submissions").as[Seq[JsValue]]
-      submissions.size                                                              shouldBe 1
-      (submissions.head \ "reference").as[String]                                   shouldBe testUploadReference
-      (submissions.head \ "status").as[String]                                      shouldBe storedStatus
-      (submissions.head \ "submissionDetails" \ "objectStoreFileLocation").as[String] should not be empty
-      (submissions.head \ "submissionDetails" \ "numberOfEntries").as[Long]         shouldBe testNumberOfEntries
+      val submissions = (get(monthlyPath).json \ submissionsFieldName).as[Seq[JsValue]]
+      submissions.size                                                                     shouldBe 1
+      (submissions.head \ submissionReferenceFieldName).as[String]                         shouldBe testUploadReference
+      (submissions.head \ "status").as[String]                                             shouldBe storedStatus
+      (submissions.head \ submissionDetailsFieldName \ "objectStoreFileLocation").as[String] should not be empty
+      (submissions.head \ submissionDetailsFieldName \ "numberOfEntries").as[Long]         shouldBe testNumberOfEntries
       val workItem = await(inject[MonthlyReturnSubmissionWorkItemRepository].collection.find().headOption()).get
       workItem.item.reference shouldBe testUploadReference
       workItem.status         shouldBe ProcessingStatus.ToDo
@@ -251,9 +296,9 @@ class MonthlyReturnControllerISpec extends BaseIntegrationSpec with ObjectStoreW
       val result = putString(submissionPath, ndjsonContent, NDJSON_MIME_TYPE)
 
       result.status shouldBe OK
-      val submission = (get(monthlyPath).json \ "submissions").as[Seq[JsValue]].head
-      (submission \ "status").as[String]        shouldBe storedStatus
-      (submission \ "submissionDetails").toOption should not be empty
+      val submission = (get(monthlyPath).json \ submissionsFieldName).as[Seq[JsValue]].head
+      (submission \ "status").as[String]               shouldBe storedStatus
+      (submission \ submissionDetailsFieldName).toOption should not be empty
     }
 
     "return 409 Conflict when the submission is already STORED" in {
@@ -276,8 +321,8 @@ class MonthlyReturnControllerISpec extends BaseIntegrationSpec with ObjectStoreW
 
       result.status shouldBe CONFLICT
       result.json   shouldBe Json.obj(
-        "code"    -> "MONTHLY_RETURN_ALREADY_DECLARED",
-        "message" -> "This monthly return was already declared"
+        "code"    -> monthlyReturnAlreadyDeclaredCode,
+        "message" -> monthlyReturnAlreadyDeclaredMessage
       )
     }
 
@@ -310,6 +355,32 @@ class MonthlyReturnControllerISpec extends BaseIntegrationSpec with ObjectStoreW
       val result = putString(submissionPath, "", NDJSON_MIME_TYPE)
 
       result.status shouldBe BAD_REQUEST
+    }
+
+    "return 415 UnsupportedMediaType for the wrong content type" in {
+      postJson(monthlyPath, nilReturnFalseRequest).status shouldBe CREATED
+
+      val result = putString(submissionPath, ndjsonContent, "text/plain")
+
+      result.status                                                                               shouldBe UNSUPPORTED_MEDIA_TYPE
+      result.json                                                                                 shouldBe Json.obj("ERROR" -> invalidSubmissionContentTypeMessage)
+      objectStorePutRequestCount                                                                  shouldBe 0
+      await(inject[MonthlyReturnSubmissionWorkItemRepository].collection.countDocuments().head()) shouldBe 0L
+      (get(monthlyPath).json \ submissionsFieldName).as[Seq[JsValue]]                             shouldBe empty
+    }
+
+    "return 409 Conflict when uploading to an undeclared nil return" in {
+      postJson(monthlyPath, Json.obj(nilReturnFieldName -> true)).status shouldBe CREATED
+
+      val result = putString(submissionPath, ndjsonContent, NDJSON_MIME_TYPE)
+
+      result.status                                                                               shouldBe CONFLICT
+      result.json                                                                                 shouldBe Json.obj(
+        "ERROR" -> "Submission has already been stored or the monthly return cannot accept it"
+      )
+      objectStorePutRequestCount                                                                  shouldBe 0
+      await(inject[MonthlyReturnSubmissionWorkItemRepository].collection.countDocuments().head()) shouldBe 0L
+      (get(monthlyPath).json \ submissionsFieldName).as[Seq[JsValue]]                             shouldBe empty
     }
 
     "return 401 Unauthorized when no internal auth token is provided" in {

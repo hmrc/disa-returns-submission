@@ -17,9 +17,9 @@
 package uk.gov.hmrc.disareturnssubmission.controllers
 
 import com.github.tomakehurst.wiremock.client.WireMock
-import com.github.tomakehurst.wiremock.client.WireMock.{okJson, stubFor, urlEqualTo}
+import com.github.tomakehurst.wiremock.client.WireMock.*
 import play.api.Application
-import play.api.http.Status.{BAD_REQUEST, NO_CONTENT, OK}
+import play.api.http.Status.*
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.libs.json.{JsNull, Json}
@@ -38,18 +38,22 @@ class TestOverrideISpec extends BaseIntegrationSpec {
     )
     .build()
 
-  private val otherZReference = "Z5678"
+  private val otherZReference = alternateTestZReference
   private val overridesPath   = s"$testServicePath/test-only/overrides"
   private val deletePath      = s"$overridesPath/delete"
   private val overridePath    = s"$overridesPath/$testZReference"
   private val otherPath       = s"$overridesPath/$otherZReference"
   private val statusPath      = s"$testServicePath/monthly/$testZReference/reporting-status"
+  private val overrideDate    = "2026-06-20"
+  private val replacementDate = "2026-06-18"
+  private val overrideStart   = "2026-06-19T23:59:00Z"
+  private val overrideEnd     = "2026-06-20T00:01:00Z"
 
   private def stubEtmpObligationStatus(): Unit =
     stubFor(
       WireMock
         .get(urlEqualTo(s"/etmp/check-obligation-status/$testZReference"))
-        .willReturn(okJson(Json.obj("obligationAlreadyMet" -> false).toString()))
+        .willReturn(okJson(Json.obj(obligationAlreadyMetFieldName -> false).toString()))
     )
 
   "test override journey" should {
@@ -58,11 +62,11 @@ class TestOverrideISpec extends BaseIntegrationSpec {
       val result = putJson(
         overridesPath,
         Json.obj(
-          "zReferences"     -> Seq(testZReference.toLowerCase, testZReference, otherZReference.toLowerCase),
-          "clock"           -> Json.obj("date" -> "2026-06-20"),
-          "reportingWindow" -> Json.obj(
-            "startDate" -> "2026-06-19T23:59:00Z",
-            "endDate"   -> "2026-06-20T00:01:00Z"
+          zReferencesFieldName             -> Seq(testZReference.toLowerCase, testZReference, otherZReference.toLowerCase),
+          clockOverrideFieldName           -> Json.obj(clockOverrideDateFieldName -> overrideDate),
+          reportingWindowOverrideFieldName -> Json.obj(
+            reportingWindowOverrideStartFieldName -> overrideStart,
+            reportingWindowOverrideEndFieldName   -> overrideEnd
           )
         )
       )
@@ -70,49 +74,53 @@ class TestOverrideISpec extends BaseIntegrationSpec {
       result.status shouldBe NO_CONTENT
       Seq(overridePath, otherPath).foreach { path =>
         val aggregate = get(path).json
-        (aggregate \ "clock" \ "date").as[String]                shouldBe "2026-06-20"
-        (aggregate \ "reportingWindow" \ "startDate").as[String] shouldBe "2026-06-19T23:59:00Z"
+        (aggregate \ clockOverrideFieldName \ clockOverrideDateFieldName).as[String] shouldBe overrideDate
+        (aggregate \ reportingWindowOverrideFieldName \ reportingWindowOverrideStartFieldName)
+          .as[String]                                                                shouldBe overrideStart
       }
 
       stubEtmpObligationStatus()
       val statusJson = get(statusPath).json
-      (statusJson \ "reportingWindowOpen").as[Boolean] shouldBe true
-      (statusJson \ "reportingWindowStart").as[String] shouldBe "2026-06-19T23:59:00Z"
-      (statusJson \ "reportingWindowEnd").as[String]   shouldBe "2026-06-20T00:01:00Z"
-      (statusJson \ "resolvedAt").as[String]           shouldBe "2026-06-20T00:00:00Z"
+      (statusJson \ reportingWindowOpenFieldName).as[Boolean] shouldBe true
+      (statusJson \ reportingWindowStartFieldName).as[String] shouldBe overrideStart
+      (statusJson \ reportingWindowEndFieldName).as[String]   shouldBe overrideEnd
+      (statusJson \ "resolvedAt").as[String]                  shouldBe "2026-06-20T00:00:00Z"
     }
 
     "clear omitted fields for every reference during full replacement" in {
       putJson(
         overridesPath,
         Json.obj(
-          "zReferences" -> Seq(testZReference, otherZReference),
-          "clock"       -> Json.obj("date" -> "2026-06-18")
+          zReferencesFieldName   -> Seq(testZReference, otherZReference),
+          clockOverrideFieldName -> Json.obj(clockOverrideDateFieldName -> replacementDate)
         )
       ).status shouldBe NO_CONTENT
 
       Seq(overridePath, otherPath).foreach { path =>
         val aggregate = get(path).json
-        (aggregate \ "clock" \ "date").as[String] shouldBe "2026-06-18"
-        (aggregate \ "reportingWindow").get       shouldBe JsNull
+        (aggregate \ clockOverrideFieldName \ clockOverrideDateFieldName).as[String] shouldBe replacementDate
+        (aggregate \ reportingWindowOverrideFieldName).get                           shouldBe JsNull
       }
     }
 
     "bulk delete complete aggregates" in {
       putJson(
         overridesPath,
-        Json.obj("zReferences" -> Seq(testZReference, otherZReference), "clock" -> Json.obj("date" -> "2026-06-20"))
+        Json.obj(
+          zReferencesFieldName   -> Seq(testZReference, otherZReference),
+          clockOverrideFieldName -> Json.obj(clockOverrideDateFieldName -> overrideDate)
+        )
       ).status shouldBe NO_CONTENT
 
       postJson(
         deletePath,
-        Json.obj("zReferences" -> Seq(testZReference.toLowerCase, otherZReference))
+        Json.obj(zReferencesFieldName -> Seq(testZReference.toLowerCase, otherZReference))
       ).status shouldBe NO_CONTENT
 
       Seq(overridePath, otherPath).foreach { path =>
         val aggregate = get(path).json
-        (aggregate \ "clock").get           shouldBe JsNull
-        (aggregate \ "reportingWindow").get shouldBe JsNull
+        (aggregate \ clockOverrideFieldName).get           shouldBe JsNull
+        (aggregate \ reportingWindowOverrideFieldName).get shouldBe JsNull
       }
     }
 
@@ -120,14 +128,14 @@ class TestOverrideISpec extends BaseIntegrationSpec {
       val result = putJson(
         overridesPath,
         Json.obj(
-          "zReferences" -> Seq(testZReference, "invalid"),
-          "clock"       -> Json.obj("date" -> "2026-06-20")
+          zReferencesFieldName   -> Seq(testZReference, "invalid"),
+          clockOverrideFieldName -> Json.obj(clockOverrideDateFieldName -> overrideDate)
         )
       )
 
-      result.status                          shouldBe BAD_REQUEST
-      (result.json \ "message").as[String]   shouldBe "zReferences must be a non-empty array of valid Z-references"
-      (get(overridePath).json \ "clock").get shouldBe JsNull
+      result.status                                         shouldBe BAD_REQUEST
+      (result.json \ "message").as[String]                  shouldBe invalidZReferencesMessage
+      (get(overridePath).json \ clockOverrideFieldName).get shouldBe JsNull
     }
 
     "retain single-reference GET" in {

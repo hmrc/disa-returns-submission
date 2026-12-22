@@ -50,7 +50,6 @@ class MonthlyReturnDeclarationWorkItemISpec extends BaseIntegrationSpec with Eve
   private val monthlyPath           = s"$testServicePath/monthly/$testZReference/$testTaxYear/$testMonth"
   private val declarationPath       = s"$monthlyPath/declarations"
   private val npsPath               = s"/disa/$testZReference/obligations/monthly/declarations"
-  private val npsBearerToken        = "nps-stub-token"
   private val recoveredState        = "recovered"
   private val connectorAttemptCount = 4
   private lazy val repository       = inject[MonthlyReturnDeclarationWorkItemRepository]
@@ -74,7 +73,7 @@ class MonthlyReturnDeclarationWorkItemISpec extends BaseIntegrationSpec with Eve
         monthlyReturnRecord.submissions.map(_.status).distinct shouldBe List(MonthlyReturnSubmissionStatus.NpsSubmitted)
       }
       verify(1, postRequestedFor(urlEqualTo(npsPath)).withHeader(AUTHORIZATION, equalTo(s"Bearer $npsBearerToken")))
-      (get(monthlyPath).json \ "npsDeclaredOn").as[String] shouldBe currentInstant.get().toString
+      (get(monthlyPath).json \ npsDeclaredOnFieldName).as[String] shouldBe currentInstant.get().toString
 
       postJson(declarationPath, nilReturnFalseRequest).status shouldBe UNPROCESSABLE_ENTITY
       await(repository.collection.countDocuments().head())    shouldBe 1L
@@ -217,7 +216,7 @@ class MonthlyReturnDeclarationWorkItemISpec extends BaseIntegrationSpec with Eve
     postJson(monthlyPath, Json.obj(nilReturnFieldName -> nilReturn)).status shouldBe CREATED
     postJson(
       declarationPath,
-      Json.obj(nilReturnFieldName -> nilReturn, "pendingSubmissionIds" -> references)
+      Json.obj(nilReturnFieldName -> nilReturn, pendingSubmissionIdsFieldName -> references)
     ).status                                                                shouldBe OK
     statuses.zip(references).foreach { (status, reference) =>
       if (status != MonthlyReturnSubmissionStatus.Created) {

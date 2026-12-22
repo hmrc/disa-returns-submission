@@ -19,14 +19,13 @@ package uk.gov.hmrc.disareturnssubmission.testOnly.repositories
 import base.SpecBase
 import org.bson.BsonType
 import org.mongodb.scala.bson.collection.immutable.Document
-import org.mongodb.scala.documentToUntypedDocument
 import org.mongodb.scala.model.Filters
-import org.mongodb.scala.{ObservableFuture, SingleObservableFuture}
+import org.mongodb.scala.*
 import uk.gov.hmrc.disareturnssubmission.config.AppConfig
 import uk.gov.hmrc.disareturnssubmission.testOnly.models.*
 import uk.gov.hmrc.mongo.test.DefaultPlayMongoRepositorySupport
 
-import java.time.{Clock, Instant, LocalDate, ZoneOffset}
+import java.time.*
 
 class TestOverrideRepositorySpec extends SpecBase with DefaultPlayMongoRepositorySupport[TestOverrideDocument] {
 
@@ -74,13 +73,13 @@ class TestOverrideRepositorySpec extends SpecBase with DefaultPlayMongoRepositor
     }
 
     "must isolate and delete aggregates by Z-reference" in {
-      val references = Seq(testZReference, "Z5678")
+      val references = Seq(testZReference, alternateTestZReference)
       repository.replace(references, TestOverrideRequest(references, None, None)).futureValue
 
       repository.delete(Seq(testZReference)).futureValue
 
       repository.getActive(testZReference).futureValue mustBe None
-      val retained = repository.getActive("Z5678").futureValue.value
+      val retained = repository.getActive(alternateTestZReference).futureValue.value
       retained.updatedAt mustBe now
       retained.expiresAt mustBe now.plusSeconds(3600)
     }

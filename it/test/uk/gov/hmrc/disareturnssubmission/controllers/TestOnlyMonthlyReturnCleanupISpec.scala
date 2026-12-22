@@ -37,8 +37,8 @@ class TestOnlyMonthlyReturnCleanupISpec extends BaseIntegrationSpec {
 
   private val returnsPath      = s"$testServicePath/test-only/monthly-returns"
   private val workItemsPath    = s"$returnsPath/work-items"
-  private val otherZReference  = "Z5678"
-  private val orphanZReference = "Z9012"
+  private val otherZReference  = alternateTestZReference
+  private val orphanZReference = anotherTestZReference
 
   private lazy val returns      = inject[MonthlyReturnRepository]
   private lazy val declarations = inject[MonthlyReturnDeclarationWorkItemRepository]
@@ -52,7 +52,7 @@ class TestOnlyMonthlyReturnCleanupISpec extends BaseIntegrationSpec {
       seed(orphanZReference, withReturn = false)
 
       val lowerReference = s" ${testZReference.toLowerCase} "
-      val body           = Json.obj("zReferences" -> Seq(lowerReference, lowerReference, orphanZReference))
+      val body           = Json.obj(zReferencesFieldName -> Seq(lowerReference, lowerReference, orphanZReference))
       postJsonWithoutAuthorization(s"$returnsPath/cleanup", body).status shouldBe NO_CONTENT
       postJsonWithoutAuthorization(s"$returnsPath/cleanup", body).status shouldBe NO_CONTENT
       assertState(Set(otherZReference), Set(otherZReference))
@@ -62,7 +62,7 @@ class TestOnlyMonthlyReturnCleanupISpec extends BaseIntegrationSpec {
       seed(testZReference)
       seed(otherZReference)
 
-      val body = Json.obj("zReferences" -> Seq(testZReference))
+      val body = Json.obj(zReferencesFieldName -> Seq(testZReference))
       postJsonWithoutAuthorization(s"$workItemsPath/cleanup", body).status shouldBe NO_CONTENT
       assertState(Set(testZReference, otherZReference), Set(otherZReference))
     }
@@ -72,8 +72,8 @@ class TestOnlyMonthlyReturnCleanupISpec extends BaseIntegrationSpec {
 
       val invalidBodies = Seq(
         Json.obj(),
-        Json.obj("zReferences" -> Json.arr()),
-        Json.obj("zReferences" -> Json.arr(testZReference, "invalid"))
+        Json.obj(zReferencesFieldName -> Json.arr()),
+        Json.obj(zReferencesFieldName -> Json.arr(testZReference, "invalid"))
       )
       for {
         path <- Seq(returnsPath, workItemsPath)

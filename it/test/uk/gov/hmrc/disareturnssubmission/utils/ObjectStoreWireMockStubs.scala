@@ -16,17 +16,21 @@
 
 package uk.gov.hmrc.disareturnssubmission.utils
 
+import base.TestConstants
+
 import com.github.tomakehurst.wiremock.client.WireMock.*
 import play.api.http.HeaderNames.*
 import play.api.http.MimeTypes.JSON
 import play.api.http.Status.*
-import base.TestConstants
 
 import java.nio.charset.StandardCharsets.UTF_8
 
 trait ObjectStoreWireMockStubs extends TestConstants {
 
   private val objectStorePath = "/object-store/object/disa-returns-submission/[^/]+"
+
+  protected def objectStorePutRequestCount: Int =
+    findAll(putRequestedFor(urlPathMatching(objectStorePath))).size()
 
   protected def stubObjectStorePut(): Unit =
     stubFor(

@@ -18,12 +18,13 @@ package uk.gov.hmrc.disareturnssubmission.connectors
 
 import com.github.tomakehurst.wiremock.client.WireMock
 import com.github.tomakehurst.wiremock.client.WireMock.*
-import play.api.http.HeaderNames.AUTHORIZATION
-import play.api.http.Status.{NOT_FOUND, OK, SERVICE_UNAVAILABLE}
+import play.api.http.HeaderNames.{AUTHORIZATION, CONTENT_TYPE}
+import play.api.http.MimeTypes.JSON
+import play.api.http.Status.*
 import play.api.libs.json.Json
 import uk.gov.hmrc.disareturnssubmission.BaseIntegrationSpec
 import uk.gov.hmrc.disareturnssubmission.models.monthly.MonthlyReturnObligationStatus
-import uk.gov.hmrc.http.{Authorization, HeaderCarrier, JsValidationException, UpstreamErrorResponse}
+import uk.gov.hmrc.http.*
 
 class EtmpConnectorISpec extends BaseIntegrationSpec {
 
@@ -41,13 +42,13 @@ class EtmpConnectorISpec extends BaseIntegrationSpec {
         .willReturn(
           aResponse()
             .withStatus(status)
-            .withHeader("Content-Type", "application/json")
+            .withHeader(CONTENT_TYPE, JSON)
             .withBody(body)
         )
     )
 
   private def obligationStatusBody(obligationAlreadyMet: Boolean): String =
-    Json.obj("obligationAlreadyMet" -> obligationAlreadyMet).toString()
+    Json.obj(obligationAlreadyMetFieldName -> obligationAlreadyMet).toString()
 
   "EtmpConnector.getMonthlyReturnObligationStatus" should {
 

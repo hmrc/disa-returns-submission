@@ -37,7 +37,7 @@ class SubmissionServiceSpec extends SpecBase {
       service.uploadFileToObjectStore(
         testUploadReference,
         testTempFile,
-        "application/x-ndjson",
+        NDJSON_MIME_TYPE,
         testMd5Hash,
         testFileLength
       )

@@ -16,6 +16,7 @@
 
 package uk.gov.hmrc.disareturnssubmission.converters
 
+import base.TestConstants
 import com.fasterxml.jackson.core.*
 import com.fasterxml.jackson.databind.*
 import org.scalatest.freespec.AnyFreeSpec
@@ -30,7 +31,7 @@ import scala.collection.mutable.ArrayBuffer
 import scala.util.Using
 import java.time.*
 
-class MonthlyReturnNdJsonToNpsSubmissionConverterSpec extends AnyFreeSpec with Matchers {
+class MonthlyReturnNdJsonToNpsSubmissionConverterSpec extends AnyFreeSpec with Matchers with TestConstants {
   private val fixedClock           = Clock.fixed(Instant.parse("2024-07-12T16:36:21.445Z"), ZoneOffset.UTC)
   private val converter            = new MonthlyReturnNdJsonToNpsSubmissionConverter(fixedClock)
   private val backendContent       = Files.readString(fixture("backend"), UTF_8)
@@ -127,7 +128,7 @@ class MonthlyReturnNdJsonToNpsSubmissionConverterSpec extends AnyFreeSpec with M
 
         val result = mapper
           .readTree(converted(Json.stringify(record)))
-          .get("obligations")
+          .get(obligationsFieldName)
           .get(0)
           .get("totalTransferredIn")
           .decimalValue()
@@ -143,7 +144,8 @@ class MonthlyReturnNdJsonToNpsSubmissionConverterSpec extends AnyFreeSpec with M
     }
 
     "must ignore blank lines and support CRLF, whitespace and a missing final newline" in {
-      (Json.parse(converted(s"\r\n  ${records.head} \t\r\n\r\n\t${records(1)}  ")) \ "obligations").as[JsArray] mustBe
+      (Json.parse(converted(s"\r\n  ${records.head} \t\r\n\r\n\t${records(1)}  ")) \ obligationsFieldName)
+        .as[JsArray] mustBe
         JsArray(records.take(2).map(r => toNps(Json.parse(r))))
     }
 
@@ -152,7 +154,7 @@ class MonthlyReturnNdJsonToNpsSubmissionConverterSpec extends AnyFreeSpec with M
         val batches = convertedBatches(input, defaultBatchLimit)
 
         batches.map(_._2) mustBe Seq(0)
-        (Json.parse(batches.head._1) \ "obligations").as[JsArray].value mustBe empty
+        (Json.parse(batches.head._1) \ obligationsFieldName).as[JsArray].value mustBe empty
       }
 
     Seq(
@@ -177,7 +179,7 @@ class MonthlyReturnNdJsonToNpsSubmissionConverterSpec extends AnyFreeSpec with M
 
         batches.map(_._2) mustBe expectedCounts
         batches.flatMap { (json, batchCount) =>
-          val batch = (Json.parse(json) \ "obligations").as[JsArray].value
+          val batch = (Json.parse(json) \ obligationsFieldName).as[JsArray].value
           batch.size mustBe batchCount
           batch.map(record => (record \ "accountIdentifier").as[String])
         } mustBe (1 to count).map(index => s"ACC$index")
@@ -189,7 +191,7 @@ class MonthlyReturnNdJsonToNpsSubmissionConverterSpec extends AnyFreeSpec with M
         convertedBatches(s"\n${records.head}\n\n${records(1)}\r\n \t\n${records(2)}\n\n${records(3)}\n \t", 2)
 
       batches.map(_._2) mustBe Seq(2, 2)
-      batches.flatMap(batch => (Json.parse(batch._1) \ "obligations").as[JsArray].value) mustBe
+      batches.flatMap(batch => (Json.parse(batch._1) \ obligationsFieldName).as[JsArray].value) mustBe
         records.map(r => toNps(Json.parse(r)))
     }
 
@@ -212,7 +214,7 @@ class MonthlyReturnNdJsonToNpsSubmissionConverterSpec extends AnyFreeSpec with M
 
       batches.map(_._2) mustBe Seq(2, 1)
       batches.foreach { (json, _) =>
-        val obligations = mapper.readTree(json).get("obligations")
+        val obligations = mapper.readTree(json).get(obligationsFieldName)
         obligations.forEach { obligation =>
           obligation.get("firstForename").textValue() mustBe firstName
           obligation.get("totalTransferredIn").decimalValue().compareTo(expected) mustBe 0
@@ -295,7 +297,7 @@ class MonthlyReturnNdJsonToNpsSubmissionConverterSpec extends AnyFreeSpec with M
             parser.currentToken() mustBe JsonToken.FIELD_NAME
             val field = parser.currentName()
             parser.nextToken()
-            if (field == "obligations") {
+            if (field == obligationsFieldName) {
               parser.currentToken() mustBe JsonToken.START_ARRAY
               while (parser.nextToken() != JsonToken.END_ARRAY) {
                 parser.currentToken() mustBe JsonToken.START_OBJECT
@@ -350,5 +352,5 @@ class MonthlyReturnNdJsonToNpsSubmissionConverterSpec extends AnyFreeSpec with M
     Json.toJson(MonthlyReturnNpsSubmission.fromNdJson(record.as[MonthlyReturnNdJsonSubmission]))
 
   private def obligationsOf(json: String): JsArray =
-    (Json.parse(json) \ "obligations").as[JsArray]
+    (Json.parse(json) \ obligationsFieldName).as[JsArray]
 }

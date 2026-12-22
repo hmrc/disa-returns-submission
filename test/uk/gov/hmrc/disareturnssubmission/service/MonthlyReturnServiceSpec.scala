@@ -295,7 +295,7 @@ class MonthlyReturnServiceSpec extends SpecBase with LogCapturing {
       }
 
       "must pass pending submission IDs to the repository" in new TestSetup {
-        val pendingSubmissionIds = List(testUploadReference, "second-reference")
+        val pendingSubmissionIds = List(testUploadReference, secondSubmissionReference)
         when(
           mockMonthlyReturnRepository.declare(
             eqTo(zReference),

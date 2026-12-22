@@ -41,8 +41,8 @@ class MonthlyReturnReportingStatusServiceSpec extends SpecBase with BeforeAndAft
   private implicit val hc: HeaderCarrier = HeaderCarrier()
 
   private val testInstant     = Instant.parse("2026-06-12T00:00:00Z")
-  private val testWindowStart = Instant.parse("2026-06-06T00:00:00Z")
-  private val testWindowEnd   = Instant.parse("2026-06-19T23:59:59Z")
+  private val testWindowStart = juneReportingWindowStart
+  private val testWindowEnd   = juneReportingWindowEnd
   private val testDeclaredOn  = Instant.parse("2026-06-10T09:00:00Z")
 
   override protected def beforeEach(): Unit = {

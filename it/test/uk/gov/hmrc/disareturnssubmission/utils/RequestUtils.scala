@@ -16,19 +16,20 @@
 
 package uk.gov.hmrc.disareturnssubmission.utils
 
+import base.TestConstants
+
 import play.api.http.HeaderNames.{AUTHORIZATION, CONTENT_TYPE}
 import play.api.libs.json.JsValue
-import play.api.libs.ws.{WSClient, WSResponse, writeableOf_JsValue, writeableOf_String}
+import play.api.libs.ws.*
 import play.api.test.Helpers.await
 import play.api.test.{DefaultAwaitTimeout, Helpers}
 
-trait RequestUtils extends DefaultAwaitTimeout {
+trait RequestUtils extends DefaultAwaitTimeout with TestConstants {
 
   protected def ws: WSClient
 
   protected def serviceUrl(path: String): String
 
-  protected val validInternalAuthToken: String     = "valid-internal-auth-token-disa-returns-backend"
   protected val invalidInternalAuthToken: String   = "invalid-internal-auth-token"
   protected val forbiddenInternalAuthToken: String = "forbidden-internal-auth-token"
 

@@ -47,7 +47,8 @@ class TestOnlyMonthlyReturnControllerSpec extends SpecBase {
       when(submissions.deleteByZReferences(zReferences)).thenReturn(Future.failed(new RuntimeException("boom")))
 
       val result = controller.cleanup()(
-        FakeRequest(POST, "/test-only/monthly-returns/cleanup").withBody(Json.obj("zReferences" -> zReferences))
+        FakeRequest(POST, "/test-only/monthly-returns/cleanup")
+          .withBody(Json.obj(zReferencesFieldName -> zReferences))
       )
       status(result) mustBe SERVICE_UNAVAILABLE
       verifyNoInteractions(returns)

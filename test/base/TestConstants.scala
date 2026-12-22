@@ -31,14 +31,14 @@ trait TestConstants {
 
   protected val NDJSON_MIME_TYPE = "application/x-ndjson"
 
-  // ======= IT Tests =======
-  protected val testServicePath                                = "/disa-returns-submission"
-  protected val monthlyReturnsCollectionName                   = "monthlyReturns"
-  protected val monthlyReturnFileUploadWorkItemsCollectionName = "monthlyReturnFileUploadWorkItems"
+  protected val testServicePath        = "/disa-returns-submission"
+  protected val validInternalAuthToken = "valid-internal-auth-token-disa-returns-backend"
+  protected val npsBearerToken         = "nps-stub-token"
 
-  // ====== Unit Tests ======
   protected val testZReference          = "Z1234"
   protected val lowercaseTestZReference = "z1234"
+  protected val alternateTestZReference = "Z5678"
+  protected val anotherTestZReference   = "Z9012"
   protected val invalidTestZReference   = "1234"
 
   protected val testTaxYear                = "2026-27"
@@ -48,29 +48,47 @@ trait TestConstants {
   protected val testMonth        = 5
   protected val invalidTestMonth = 13
 
-  protected val testSubmissionId: UUID = UUID.fromString("1d3df389-98d4-4fd1-b05d-88473fcba6ba")
+  protected val testSubmissionId: UUID = UUID.randomUUID()
 
-  protected val testUploadReference = "2b4d6f3a-8c1e-4e4b-9c7a-123456789abc"
+  protected val testUploadReference: String = UUID.randomUUID().toString
+  protected val secondSubmissionReference   = "second-reference"
 
-  protected val testExistingUpdatedOn: Instant   = Instant.parse("2026-05-17T11:00:00Z")
-  protected val testRepositoryCreatedOn: Instant = Instant.parse("2026-05-17T11:30:00Z")
-  protected val testCreatedOn: Instant           = Instant.parse("2026-05-17T12:00:00Z")
-  protected val testUpscanCompletedOn: Instant   = Instant.parse("2026-05-17T12:01:00Z")
+  protected val testExistingUpdatedOn: Instant = Instant.parse("2026-05-17T11:00:00Z")
+  protected val testCreatedOn: Instant         = Instant.parse("2026-05-17T12:00:00Z")
 
-  protected val testExistingUpdatedOnString: String      = testExistingUpdatedOn.toString
-  protected val testCreatedOnString: String              = testCreatedOn.toString
-  protected val testExistingUpdatedOnEpochMillis: String = testExistingUpdatedOn.toEpochMilli.toString
+  protected val juneReportingWindowStart: Instant = Instant.parse("2026-06-06T00:00:00Z")
+  protected val juneReportingWindowEnd: Instant   = Instant.parse("2026-06-19T23:59:59Z")
 
-  protected val zReferenceFieldName      = "zReference"
-  protected val submissionIdFieldName    = "submissionId"
-  protected val taxYearFieldName         = "taxYear"
-  protected val monthFieldName           = "month"
-  protected val nilReturnFieldName       = "nilReturn"
-  protected val createdOnFieldName       = "createdOn"
-  protected val declaredOnFieldName      = "declaredOn"
-  protected val lastUpdatedFieldName     = "lastUpdated"
-  protected val mongoDateFieldName       = "$date"
-  protected val mongoNumberLongFieldName = "$numberLong"
+  protected val zReferenceFieldName           = "zReference"
+  protected val zReferencesFieldName          = "zReferences"
+  protected val taxYearFieldName              = "taxYear"
+  protected val monthFieldName                = "month"
+  protected val nilReturnFieldName            = "nilReturn"
+  protected val createdOnFieldName            = "createdOn"
+  protected val declaredOnFieldName           = "declaredOn"
+  protected val npsDeclaredOnFieldName        = "npsDeclaredOn"
+  protected val pendingSubmissionIdsFieldName = "pendingSubmissionIds"
+  protected val submissionsFieldName          = "submissions"
+  protected val submissionReferenceFieldName  = "reference"
+
+  protected val obligationAlreadyMetFieldName = "obligationAlreadyMet"
+  protected val obligationsFieldName          = "obligations"
+  protected val reportingWindowOpenFieldName  = "reportingWindowOpen"
+  protected val reportingWindowStartFieldName = "reportingWindowStart"
+  protected val reportingWindowEndFieldName   = "reportingWindowEnd"
+
+  protected val clockOverrideFieldName                = "clock"
+  protected val clockOverrideDateFieldName            = "date"
+  protected val reportingWindowOverrideFieldName      = "reportingWindow"
+  protected val reportingWindowOverrideStartFieldName = "startDate"
+  protected val reportingWindowOverrideEndFieldName   = "endDate"
+
+  protected val monthlyReturnAlreadyDeclaredCode    = "MONTHLY_RETURN_ALREADY_DECLARED"
+  protected val monthlyReturnAlreadyDeclaredMessage = "This monthly return was already declared"
+  protected val declarationPeriodClosedCode         = "DECLARATION_PERIOD_CLOSED"
+  protected val declarationPeriodClosedMessage      = "Monthly declaration period is closed."
+  protected val invalidSubmissionContentTypeMessage = "Content-Type must be application/x-ndjson"
+  protected val invalidZReferencesMessage           = "zReferences must be a non-empty array of valid Z-references"
 
   protected val testMongoDownMessage = "mongodb down"
   val testMd5Hash: Md5Hash           = Md5Hash("6QE/wgLIe+SOOzAt8Q78Sw==")
@@ -92,7 +110,7 @@ trait TestConstants {
         .toSeq
     )
 
-  protected val testTempFile: PlayFiles.TemporaryFile = {
+  protected lazy val testTempFile: PlayFiles.TemporaryFile = {
     val file = SingletonTemporaryFileCreator.create("test", ".ndjson")
     Files.write(file.path, ndjsonContent.getBytes(UTF_8))
     file
@@ -108,7 +126,7 @@ trait TestConstants {
     lastUpdated = testCreatedOn
   )
 
-  protected val fileUploadDetails = MonthlyReturnSubmissionDetails(
+  protected lazy val fileUploadDetails = MonthlyReturnSubmissionDetails(
     fileName = testUploadReference,
     fileMimeType = NDJSON_MIME_TYPE,
     checksum = testMd5Hash.toString,

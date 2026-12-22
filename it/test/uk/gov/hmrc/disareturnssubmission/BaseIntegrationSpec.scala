@@ -17,6 +17,7 @@
 package uk.gov.hmrc.disareturnssubmission
 
 import base.TestConstants
+
 import com.github.tomakehurst.wiremock.client.WireMock.*
 import org.mongodb.scala.ObservableFuture
 import org.mongodb.scala.model.Filters
@@ -61,8 +62,12 @@ trait BaseIntegrationSpec
     with TestConstants
     with RequestUtils {
 
+  private val monthlyReturnsCollectionName                   = "monthlyReturns"
+  private val monthlyReturnFileUploadWorkItemsCollectionName = "monthlyReturnFileUploadWorkItems"
+
   protected val integrationTestNow: Instant                         = Instant.parse("2026-06-17T12:00:00Z")
   protected def clock: Clock                                        = Clock.fixed(integrationTestNow, ZoneOffset.UTC)
+  protected def reportingWindowTimeSource: TimeSource               = _ => Future.successful(integrationTestNow)
   protected val testCorrelationId                                   = "test-correlation-id"
   protected val fixedCorrelationIdGenerator: CorrelationIdGenerator = new CorrelationIdGenerator {
     override def correlationId: String = testCorrelationId
@@ -72,7 +77,7 @@ trait BaseIntegrationSpec
     .configure(config)
     .overrides(
       bind[Clock].toInstance(clock),
-      bind[TimeSource].toInstance((_: String) => Future.successful(integrationTestNow)),
+      bind[TimeSource].toInstance(reportingWindowTimeSource),
       bind[DatastreamMetrics].toInstance(DatastreamMetrics.disabled),
       bind[CorrelationIdGenerator].toInstance(fixedCorrelationIdGenerator)
     )
